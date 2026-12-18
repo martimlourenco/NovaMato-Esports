@@ -87,10 +87,10 @@ let NEWS_LIBRARY = [];
 let BOT_HALL = {
     currentBot: 'Neto',
     editions: [
-        { edition: 'Edição #1', winner: 'migga', date: '2024', note: 'Primeiro Bot da Novamato' },
-        { edition: 'Edição #2', winner: 'Paulo Minoso', date: '2024', note: 'Bot da temporada seguinte' },
-        { edition: 'Edição #3', winner: 'Neto', date: '2025', note: 'Primeiro título do Neto' },
-        { edition: 'Edição #4', winner: 'Neto', date: '2026', note: 'Atual Bot da Novamato' }
+        { edition: 'Edição #1', winner: 'migga', date: '', note: 'Primeiro Bot da Novamato' },
+        { edition: 'Edição #2', winner: 'paulo minoso-', date: '', note: 'Segundo Bot da Novamato' },
+        { edition: 'Edição #3', winner: 'Neto', date: '', note: 'Primeiro título do Neto' },
+        { edition: 'Edição #4', winner: 'Neto', date: '', note: 'Atual Bot da Novamato' }
     ]
 };
 
@@ -970,6 +970,13 @@ function getPlayerPhoto(name) {
     return player?.photo || 'imagens/favicon.png';
 }
 
+function formatBotDate(dateValue) {
+    if (!dateValue) return 'Data por definir';
+    const date = new Date(`${dateValue}T12:00:00`);
+    if (isNaN(date.getTime())) return dateValue;
+    return date.toLocaleDateString('pt-PT', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
 function renderBotHall() {
     const container = document.getElementById('botHall');
     if (!container) return;
@@ -990,7 +997,7 @@ function renderBotHall() {
                 <strong style="display:block; color:#fff; font-size:1rem;">${escapeYtHtml(item.winner)}</strong>
                 <span style="color:#94a3b8; font-size:0.75rem;">${escapeYtHtml(item.note || '')}</span>
             </div>
-            <span style="color:#fbbf24; font-weight:900;">🏆 ${escapeYtHtml(item.date || '')}</span>
+            <span style="color:#fbbf24; font-weight:900;">🏆 ${escapeYtHtml(formatBotDate(item.date))}</span>
         </article>`
     ).join('');
 
@@ -1054,7 +1061,7 @@ function saveAdminBotHall() {
     BOT_HALL.editions.push({
         edition,
         winner,
-        date: dateInput?.value || new Date().getFullYear().toString(),
+        date: dateInput?.value || '',
         note: 'Nova edição do Bot da Novamato'
     });
     localStorage.setItem('novamato_bot_hall', JSON.stringify(BOT_HALL));
@@ -1808,8 +1815,8 @@ function renderAdminVaultBody() {
                         <select id="adminBotWinner" class="retro-select" style="width:100%;">${playerOptions}</select>
                     </div>
                     <div>
-                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Ano:</label>
-                        <input type="text" id="adminBotDate" class="retro-input" style="width:100%;" value="${new Date().getFullYear()}">
+                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Data da edição:</label>
+                        <input type="date" id="adminBotDate" class="retro-input" style="width:100%;" value="">
                     </div>
                 </div>
                 <div style="margin-bottom:10px;">
