@@ -869,11 +869,14 @@ async function loadStaticNews() {
         const news = await response.json();
         if (!Array.isArray(news)) return;
         news.forEach(item => {
-            if (item?.title && item?.text &&
-                !NEWS_LIBRARY.some(existing => existing.title === item.title && existing.text === item.text)) {
-                NEWS_LIBRARY.push(item);
-            }
+            if (!item?.title || !item?.text) return;
+            const existingIndex = NEWS_LIBRARY.findIndex(existing =>
+                existing.title === item.title
+            );
+            if (existingIndex >= 0) NEWS_LIBRARY[existingIndex] = item;
+            else NEWS_LIBRARY.push(item);
         });
+        localStorage.setItem('novamato_news_library', JSON.stringify(NEWS_LIBRARY));
         renderNewsFeed();
     } catch (e) {}
 }
