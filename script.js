@@ -83,6 +83,7 @@ let COMPETITIVE_EVENT = {
 };
 
 let EVENT_LIBRARY = [];
+let NEWS_LIBRARY = [];
 
 // 6. FUTURAS PARTIDAS & JOGOS
 let UPCOMING_MATCHES = [
@@ -112,6 +113,9 @@ try {
 
     const sEvents = localStorage.getItem('novamato_event_library');
     if (sEvents) EVENT_LIBRARY = JSON.parse(sEvents);
+
+    const sNews = localStorage.getItem('novamato_news_library');
+    if (sNews) NEWS_LIBRARY = JSON.parse(sNews);
 } catch (e) {}
 
 // ====================================================================
@@ -442,6 +446,7 @@ function updateTaskbarTabs() {
         { id: 'winMinecraft', name: 'Minecraft', icon: 'icons/minecraft.svg' },
         { id: 'winClash', name: 'Clash Royale', icon: 'icons/clash.svg' },
         { id: 'winHighlight', name: 'Melhores Jogadas', icon: 'icons/video.svg' },
+        { id: 'winNews', name: 'Novidades', icon: 'icons/news.svg' },
         { id: 'winAdmin', name: 'Painel Admin', icon: 'icons/admin.svg' }
     ];
 
@@ -836,6 +841,112 @@ function removeEventFromLibrary(index) {
     localStorage.setItem('novamato_event_library', JSON.stringify(EVENT_LIBRARY));
     renderAdminVaultBody();
     showToast('Evento removido da biblioteca.');
+}
+
+async function loadStaticNews() {
+    try {
+        const response = await fetch('news.json', { cache: 'no-store' });
+        if (!response.ok) return;
+        const news = await response.json();
+        if (!Array.isArray(news)) return;
+        news.forEach(item => {
+            if (item?.title && item?.text &&
+                !NEWS_LIBRARY.some(existing => existing.title === item.title && existing.text === item.text)) {
+                NEWS_LIBRARY.push(item);
+            }
+        });
+        renderNewsFeed();
+    } catch (e) {}
+}
+
+function renderNewsFeed() {
+    const container = document.getElementById('newsFeed');
+    if (!container) return;
+
+    const sortedNews = [...NEWS_LIBRARY].sort((a, b) =>
+        new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
+    );
+
+    container.innerHTML = sortedNews.length ? sortedNews.map(item => `
+        <article style="background: #111827; border: 1px solid rgba(148,163,184,0.22); border-left: 4px solid ${item.color || '#00df81'}; padding: 1rem; margin-bottom: 0.75rem;">
+            <div style="display:flex; justify-content:space-between; gap:1rem; margin-bottom:0.45rem;">
+                <strong style="color:#fff; font-family:var(--font-heading); font-size:1rem;">${escapeYtHtml(item.title)}</strong>
+                <span style="color:#94a3b8; font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap;">${escapeYtHtml(item.date || '')}</span>
+            </div>
+            <p style="color:#cbd5e1; font-size:0.85rem; line-height:1.55;">${escapeYtHtml(item.text)}</p>
+        </article>
+    `).join('') : `
+        <div style="text-align:center; padding:3rem 1rem; color:#94a3b8;">
+            <strong style="display:block; color:#fff; margin-bottom:0.5rem;">Sem novidades publicadas</strong>
+            Usa o painel administrativo para criar a primeira notícia.
+        </div>
+    `;
+}
+
+function addAdminNews() {
+    const titleInput = document.getElementById('adminNewsTitle');
+    const textInput = document.getElementById('adminNewsText');
+    const dateInput = document.getElementById('adminNewsDate');
+    const colorInput = document.getElementById('adminNewsColor');
+    if (!titleInput || !textInput) return;
+
+    const title = titleInput.value.trim();
+    const text = textInput.value.trim();
+    if (!title || !text) {
+        showToast('⚠️ Preenche o título e o texto da novidade.');
+        return;
+    }
+
+    NEWS_LIBRARY.unshift({
+        title,
+        text,
+        date: dateInput?.value || new Date().toISOString().slice(0, 10),
+        color: colorInput?.value || '#00df81'
+    });
+    localStorage.setItem('novamato_news_library', JSON.stringify(NEWS_LIBRARY));
+    renderNewsFeed();
+    renderAdminVaultBody();
+    showToast('📰 Novidade publicada!');
+}
+
+function removeAdminNews(index) {
+    if (!confirm('Remover esta novidade?')) return;
+    NEWS_LIBRARY.splice(Number(index), 1);
+    localStorage.setItem('novamato_news_library', JSON.stringify(NEWS_LIBRARY));
+    renderNewsFeed();
+    renderAdminVaultBody();
+    showToast('Novidade removida.');
+}
+
+function exportNewsLibrary() {
+    const blob = new Blob([JSON.stringify(NEWS_LIBRARY, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'news.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('📦 Ficheiro news.json criado!');
+}
+
+function importNewsLibrary(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const news = JSON.parse(reader.result);
+            if (!Array.isArray(news)) throw new Error('Formato inválido');
+            NEWS_LIBRARY = news.filter(item => item?.title && item?.text);
+            localStorage.setItem('novamato_news_library', JSON.stringify(NEWS_LIBRARY));
+            renderNewsFeed();
+            renderAdminVaultBody();
+            showToast('📥 Novidades importadas!');
+        } catch (e) {
+            showToast('⚠️ Ficheiro JSON de novidades inválido.');
+        }
+    };
+    reader.readAsText(file);
 }
 
 // ====================================================================
@@ -1506,6 +1617,53 @@ function renderAdminVaultBody() {
                 </div>
             </div>
         `;
+    } else if (currentAdminTab === 'news') {
+        const newsRows = NEWS_LIBRARY.map((item, index) => `
+            <tr>
+                <td style="padding:7px 8px; color:${item.color || '#00df81'};">●</td>
+                <td style="padding:7px 8px;">
+                    <strong style="color:#fff;">${escapeYtHtml(item.title)}</strong>
+                    <div style="color:#94a3b8; margin-top:2px;">${escapeYtHtml(item.date || '')}</div>
+                </td>
+                <td style="padding:7px 8px; text-align:right;">
+                    <button class="retro-btn" style="padding:3px 7px; color:#ef4444;" onclick="removeAdminNews(${index})">Remover</button>
+                </td>
+            </tr>
+        `).join('');
+
+        tabContentHtml = `
+            <div style="background: var(--win-card-bg); padding:1.25rem; border:1px solid rgba(255,255,255,0.15);">
+                <strong style="color:#00df81; display:block; margin-bottom:0.75rem;">📰 Publicar Novidade</strong>
+                <div style="display:grid; grid-template-columns:1fr 150px 130px; gap:8px; margin-bottom:8px;">
+                    <input type="text" id="adminNewsTitle" class="retro-input" placeholder="Título da novidade">
+                    <input type="date" id="adminNewsDate" class="retro-input" value="${new Date().toISOString().slice(0,10)}">
+                    <select id="adminNewsColor" class="retro-select">
+                        <option value="#00df81">Verde</option>
+                        <option value="#00f0ff">Ciano</option>
+                        <option value="#f59e0b">Laranja</option>
+                        <option value="#ef4444">Vermelho</option>
+                    </select>
+                </div>
+                <textarea id="adminNewsText" class="retro-input" rows="4" style="width:100%; resize:vertical; margin-bottom:8px;" placeholder="Escreve a novidade..."></textarea>
+                <button class="retro-btn retro-btn-accent" onclick="addAdminNews()" style="width:100%; padding:7px;">Publicar no Mural Novidades ＋</button>
+            </div>
+
+            <div style="background:var(--win-card-bg); padding:1.25rem; border:1px solid rgba(255,255,255,0.15); margin-top:0.85rem;">
+                <strong style="color:#fff; display:block; margin-bottom:0.75rem;">📜 Novidades Guardadas (${NEWS_LIBRARY.length})</strong>
+                <div style="background:#000; border:1px solid #334155; max-height:220px; overflow-y:auto; margin-bottom:0.75rem;">
+                    <table style="width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:0.78rem;">
+                        <tbody>${newsRows || '<tr><td style="padding:12px; text-align:center; color:#64748b;">Nenhuma novidade publicada.</td></tr>'}</tbody>
+                    </table>
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button class="retro-btn" onclick="exportNewsLibrary()" style="flex:1;">📦 Exportar news.json</button>
+                    <label class="retro-btn" style="flex:1; cursor:pointer;">
+                        📥 Importar news.json
+                        <input type="file" accept=".json,application/json" onchange="importNewsLibrary(event)" style="display:none;">
+                    </label>
+                </div>
+            </div>
+        `;
     } else if (currentAdminTab === 'mvp') {
         // GESTÃO DO ATLETA MVP
         let athleteOpts = '';
@@ -1578,6 +1736,7 @@ function renderAdminVaultBody() {
             <button class="trading-tab-btn ${currentAdminTab === 'matches' ? 'active' : ''}" onclick="setAdminTab('matches')">📊 Partidas & Placar</button>
             <button class="trading-tab-btn ${currentAdminTab === 'video' ? 'active' : ''}" onclick="setAdminTab('video')">🎬 Vídeo Highlight</button>
             <button class="trading-tab-btn ${currentAdminTab === 'event' ? 'active' : ''}" onclick="setAdminTab('event')">⏱️ Próximo Evento</button>
+            <button class="trading-tab-btn ${currentAdminTab === 'news' ? 'active' : ''}" onclick="setAdminTab('news')">📰 Novidades</button>
             <button class="trading-tab-btn ${currentAdminTab === 'mvp' ? 'active' : ''}" onclick="setAdminTab('mvp')">⭐ Atleta MVP</button>
             <button class="trading-tab-btn ${currentAdminTab === 'market' ? 'active' : ''}" onclick="setAdminTab('market')">📈 Bolsa & Faceit</button>
         </div>
@@ -2716,8 +2875,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCapsLeaderboard();
     renderClashGrid();
     renderHighlightVideo();
+    renderNewsFeed();
     loadStaticVideoLibrary();
     loadStaticEvents();
+    loadStaticNews();
     renderAdminVaultBody();
     renderTradingDesk();
 
