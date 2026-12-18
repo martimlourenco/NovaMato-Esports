@@ -87,9 +87,9 @@ let NEWS_LIBRARY = [];
 let BOT_HALL = {
     currentBot: 'Neto',
     editions: [
-        { edition: 'Edição #1', winner: 'migga', date: '', note: 'Primeiro Bot da Novamato' },
-        { edition: 'Edição #2', winner: 'paulo minoso-', date: '', note: 'Segundo Bot da Novamato' },
-        { edition: 'Edição #3', winner: 'Neto', date: '', note: 'Primeiro título do Neto' },
+        { edition: 'Edição #1', winner: 'Neto', date: '', note: 'Primeira edição do Bot da Novamato' },
+        { edition: 'Edição #2', winner: 'migga', date: '', note: 'Segundo Bot da Novamato' },
+        { edition: 'Edição #3', winner: 'paulo minoso-', date: '', note: 'Terceiro Bot da Novamato' },
         { edition: 'Edição #4', winner: 'Neto', date: '', note: 'Atual Bot da Novamato' }
     ]
 };
