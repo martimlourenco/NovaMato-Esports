@@ -1,0 +1,29 @@
+{
+  "currentBot": "Neto",
+  "editions": [
+    {
+      "edition": "Edição #1",
+      "winner": "migga",
+      "date": "2024",
+      "note": "Primeiro Bot da Novamato"
+    },
+    {
+      "edition": "Edição #2",
+      "winner": "paulo minoso-",
+      "date": "2024",
+      "note": "Segundo Bot da Novamato"
+    },
+    {
+      "edition": "Edição #3",
+      "winner": "Neto",
+      "date": "2025",
+      "note": "Primeiro título do Neto"
+    },
+    {
+      "edition": "Edição #4",
+      "winner": "Neto",
+      "date": "2026",
+      "note": "Atual Bot da Novamato"
+    }
+  ]
+}

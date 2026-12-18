@@ -84,6 +84,15 @@ let COMPETITIVE_EVENT = {
 
 let EVENT_LIBRARY = [];
 let NEWS_LIBRARY = [];
+let BOT_HALL = {
+    currentBot: 'Neto',
+    editions: [
+        { edition: 'Edição #1', winner: 'migga', date: '2024', note: 'Primeiro Bot da Novamato' },
+        { edition: 'Edição #2', winner: 'Paulo Minoso', date: '2024', note: 'Bot da temporada seguinte' },
+        { edition: 'Edição #3', winner: 'Neto', date: '2025', note: 'Primeiro título do Neto' },
+        { edition: 'Edição #4', winner: 'Neto', date: '2026', note: 'Atual Bot da Novamato' }
+    ]
+};
 
 // 6. FUTURAS PARTIDAS & JOGOS
 let UPCOMING_MATCHES = [
@@ -116,6 +125,9 @@ try {
 
     const sNews = localStorage.getItem('novamato_news_library');
     if (sNews) NEWS_LIBRARY = JSON.parse(sNews);
+
+    const sBotHall = localStorage.getItem('novamato_bot_hall');
+    if (sBotHall) BOT_HALL = JSON.parse(sBotHall);
 } catch (e) {}
 
 // ====================================================================
@@ -447,6 +459,7 @@ function updateTaskbarTabs() {
         { id: 'winClash', name: 'Clash Royale', icon: 'icons/clash.svg' },
         { id: 'winHighlight', name: 'Melhores Jogadas', icon: 'icons/video.svg' },
         { id: 'winNews', name: 'Novidades', icon: 'icons/news.svg' },
+        { id: 'winBot', name: 'Hall do Bot', icon: 'icons/bot.svg' },
         { id: 'winAdmin', name: 'Painel Admin', icon: 'icons/admin.svg' }
     ];
 
@@ -949,6 +962,118 @@ function importNewsLibrary(event) {
     reader.readAsText(file);
 }
 
+function getPlayerPhoto(name) {
+    const player = ROSTER_DATA.cs2.find(item =>
+        item.name === name ||
+        item.name.toLowerCase().replace(/[^a-z]/g, '') === name.toLowerCase().replace(/[^a-z]/g, '')
+    );
+    return player?.photo || 'imagens/favicon.png';
+}
+
+function renderBotHall() {
+    const container = document.getElementById('botHall');
+    if (!container) return;
+
+    const titleCounts = BOT_HALL.editions.reduce((counts, item) => {
+        counts[item.winner] = (counts[item.winner] || 0) + 1;
+        return counts;
+    }, {});
+    const ranked = Object.entries(titleCounts)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+
+    const currentPhoto = getPlayerPhoto(BOT_HALL.currentBot);
+    const editionsHtml = [...BOT_HALL.editions].reverse().map((item, index) =>
+        `<article style="display:flex; gap:12px; align-items:center; background:#111827; border:1px solid rgba(148,163,184,0.22); padding:10px; margin-bottom:8px;">
+            <img src="${getPlayerPhoto(item.winner)}" alt="${escapeYtHtml(item.winner)}" style="width:46px; height:46px; object-fit:cover; border:2px solid #f97316;">
+            <div style="flex:1;">
+                <div style="font-family:var(--font-mono); color:#f97316; font-size:0.72rem;">${escapeYtHtml(item.edition)}</div>
+                <strong style="display:block; color:#fff; font-size:1rem;">${escapeYtHtml(item.winner)}</strong>
+                <span style="color:#94a3b8; font-size:0.75rem;">${escapeYtHtml(item.note || '')}</span>
+            </div>
+            <span style="color:#fbbf24; font-weight:900;">🏆 ${escapeYtHtml(item.date || '')}</span>
+        </article>`
+    ).join('');
+
+    const standingsHtml = ranked.map(([name, titles], index) =>
+        `<div style="display:flex; align-items:center; gap:8px; padding:8px; border-bottom:1px solid rgba(148,163,184,0.14);">
+            <strong style="width:24px; color:${index === 0 ? '#f97316' : '#94a3b8'};">#${index + 1}</strong>
+            <img src="${getPlayerPhoto(name)}" alt="${escapeYtHtml(name)}" style="width:34px; height:34px; object-fit:cover;">
+            <strong style="flex:1; color:#fff;">${escapeYtHtml(name)}</strong>
+            <span style="color:#fbbf24; font-weight:900;">${titles} ${titles === 1 ? 'título' : 'títulos'}</span>
+        </div>`
+    ).join('');
+
+    container.innerHTML = `
+        <div style="display:grid; grid-template-columns:1.15fr .85fr; gap:12px;">
+            <div style="background:linear-gradient(135deg,#1f2937,#111827); border:2px solid #f97316; padding:1.25rem;">
+                <div style="color:#fb923c; font-family:var(--font-mono); font-size:0.72rem; margin-bottom:8px;">[ BOT ATUAL DA NOVAMATO ]</div>
+                <div style="display:flex; align-items:center; gap:14px;">
+                    <img src="${currentPhoto}" alt="${escapeYtHtml(BOT_HALL.currentBot)}" style="width:88px;height:88px;object-fit:cover;border:3px solid #f97316;">
+                    <div>
+                        <h2 style="font-family:var(--font-heading); color:#fff; font-size:1.55rem;">${escapeYtHtml(BOT_HALL.currentBot)}</h2>
+                        <div style="color:#94a3b8;font-size:0.78rem;">${BOT_HALL.editions.length} edições realizadas</div>
+                    </div>
+                </div>
+            </div>
+            <div style="background:#000;border:1px solid #334155;">
+                <div style="background:#1e293b;padding:8px 10px;color:#fbbf24;font-family:var(--font-mono);font-size:0.72rem;font-weight:900;">[ TABELA DOS BOTS ]</div>
+                ${standingsHtml}
+            </div>
+        </div>
+        <div style="font-family:var(--font-mono);font-size:0.75rem;color:#94a3b8;text-transform:uppercase;margin:1rem 0 0.6rem;">[ Histórico das Edições ]</div>
+        ${editionsHtml}
+    `;
+}
+
+async function loadStaticBotHall() {
+    try {
+        const response = await fetch('bot-hall.json', { cache: 'no-store' });
+        if (!response.ok) return;
+        const hall = await response.json();
+        if (!hall?.currentBot || !Array.isArray(hall.editions)) return;
+        BOT_HALL = hall;
+        renderBotHall();
+    } catch (e) {}
+}
+
+function saveAdminBotHall() {
+    const currentInput = document.getElementById('adminBotCurrent');
+    const editionInput = document.getElementById('adminBotEdition');
+    const winnerInput = document.getElementById('adminBotWinner');
+    const dateInput = document.getElementById('adminBotDate');
+    if (!currentInput || !editionInput || !winnerInput) return;
+
+    const winner = winnerInput.value.trim();
+    if (!winner) {
+        showToast('⚠️ Indica o vencedor da edição.');
+        return;
+    }
+
+    const edition = editionInput.value.trim() || `Edição #${BOT_HALL.editions.length + 1}`;
+    BOT_HALL.currentBot = currentInput.value.trim() || winner;
+    BOT_HALL.editions.push({
+        edition,
+        winner,
+        date: dateInput?.value || new Date().getFullYear().toString(),
+        note: 'Nova edição do Bot da Novamato'
+    });
+    localStorage.setItem('novamato_bot_hall', JSON.stringify(BOT_HALL));
+    renderBotHall();
+    renderAdminVaultBody();
+    showToast('🤖 Nova edição do Hall do Bot publicada!');
+}
+
+function exportBotHall() {
+    const blob = new Blob([JSON.stringify(BOT_HALL, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'bot-hall.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('📦 Ficheiro bot-hall.json criado!');
+}
+
 // ====================================================================
 // 🏆 MATCH RESULTS & CAPS RECORD BREAKERS
 // ====================================================================
@@ -1411,6 +1536,7 @@ function setAdminTab(tab) {
 function renderAdminVaultBody() {
     const container = document.getElementById('adminVaultBody');
     if (!container) return;
+    const savedFaceitKey = localStorage.getItem('novamato_faceit_key') || '';
 
     let memberOptionsWithRandom = '<option value="Random">🎲 Random (Fill)</option>';
     ROSTER_DATA.cs2.forEach(m => {
@@ -1664,6 +1790,40 @@ function renderAdminVaultBody() {
                 </div>
             </div>
         `;
+    } else if (currentAdminTab === 'bot') {
+        const playerOptions = ROSTER_DATA.cs2.map(player =>
+            `<option value="${escapeYtHtml(player.name)}">${escapeYtHtml(player.name)}</option>`
+        ).join('');
+
+        tabContentHtml = `
+            <div style="background:var(--win-card-bg); padding:1.25rem; border:1px solid rgba(255,255,255,0.15);">
+                <strong style="color:#f97316; display:block; margin-bottom:0.75rem;">🤖 Publicar Nova Edição do Bot</strong>
+                <div style="display:grid; grid-template-columns:1fr 1fr 120px; gap:8px; margin-bottom:8px;">
+                    <div>
+                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Nome da edição:</label>
+                        <input type="text" id="adminBotEdition" class="retro-input" style="width:100%;" value="Edição #${BOT_HALL.editions.length + 1}">
+                    </div>
+                    <div>
+                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Vencedor / Bot:</label>
+                        <select id="adminBotWinner" class="retro-select" style="width:100%;">${playerOptions}</select>
+                    </div>
+                    <div>
+                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Ano:</label>
+                        <input type="text" id="adminBotDate" class="retro-input" style="width:100%;" value="${new Date().getFullYear()}">
+                    </div>
+                </div>
+                <div style="margin-bottom:10px;">
+                    <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Bot atual:</label>
+                    <select id="adminBotCurrent" class="retro-select" style="width:100%;">
+                        ${ROSTER_DATA.cs2.map(player => `<option value="${escapeYtHtml(player.name)}" ${player.name === BOT_HALL.currentBot ? 'selected' : ''}>${escapeYtHtml(player.name)}</option>`).join('')}
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;">
+                    <button class="retro-btn retro-btn-accent" onclick="saveAdminBotHall()" style="flex:2;">Adicionar Edição 🤖</button>
+                    <button class="retro-btn" onclick="exportBotHall()" style="flex:1;">📦 Exportar bot-hall.json</button>
+                </div>
+            </div>
+        `;
     } else if (currentAdminTab === 'mvp') {
         // GESTÃO DO ATLETA MVP
         let athleteOpts = '';
@@ -1737,6 +1897,7 @@ function renderAdminVaultBody() {
             <button class="trading-tab-btn ${currentAdminTab === 'video' ? 'active' : ''}" onclick="setAdminTab('video')">🎬 Vídeo Highlight</button>
             <button class="trading-tab-btn ${currentAdminTab === 'event' ? 'active' : ''}" onclick="setAdminTab('event')">⏱️ Próximo Evento</button>
             <button class="trading-tab-btn ${currentAdminTab === 'news' ? 'active' : ''}" onclick="setAdminTab('news')">📰 Novidades</button>
+            <button class="trading-tab-btn ${currentAdminTab === 'bot' ? 'active' : ''}" onclick="setAdminTab('bot')">🤖 Hall do Bot</button>
             <button class="trading-tab-btn ${currentAdminTab === 'mvp' ? 'active' : ''}" onclick="setAdminTab('mvp')">⭐ Atleta MVP</button>
             <button class="trading-tab-btn ${currentAdminTab === 'market' ? 'active' : ''}" onclick="setAdminTab('market')">📈 Bolsa & Faceit</button>
         </div>
@@ -2876,9 +3037,11 @@ document.addEventListener('DOMContentLoaded', () => {
     renderClashGrid();
     renderHighlightVideo();
     renderNewsFeed();
+    renderBotHall();
     loadStaticVideoLibrary();
     loadStaticEvents();
     loadStaticNews();
+    loadStaticBotHall();
     renderAdminVaultBody();
     renderTradingDesk();
 

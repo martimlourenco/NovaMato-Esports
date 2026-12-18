@@ -77,6 +77,11 @@
             <div class="icon-label">Novidades_Novamato.txt</div>
         </div>
 
+        <div class="desktop-icon" ondblclick="openWindow('winBot')" onclick="selectIcon(this)">
+            <div class="icon-graphic-box"><img src="icons/bot.svg" class="pixel-icon" alt="Bot da Novamato"></div>
+            <div class="icon-label">Hall_do_Bot.exe</div>
+        </div>
+
 
 
         <a href="https://discord.gg/Yk3yHaqqCX" target="_blank" class="desktop-icon" style="text-decoration: none;">
@@ -243,6 +248,22 @@
         <div class="win95-body" id="newsFeed"></div>
     </div>
 
+    <!-- Hall do Bot da Novamato -->
+    <div class="win95-window" id="winBot" style="top: 110px; left: 260px; width: 760px; max-width: 95vw;">
+        <div class="win95-titlebar" onmousedown="startDragWindow(event, 'winBot')">
+            <div class="titlebar-left">
+                <img src="icons/bot.svg" class="titlebar-icon" alt="Bot">
+                <span>Hall_do_Bot.exe — Troféus da Discórdia</span>
+            </div>
+            <div class="titlebar-controls" onmousedown="event.stopPropagation()">
+                <button class="win-btn" onclick="minimizeWindow('winBot')">_</button>
+                <button class="win-btn" onclick="maximizeWindow('winBot')">□</button>
+                <button class="win-btn close-btn" onclick="closeWindow('winBot')">✕</button>
+            </div>
+        </div>
+        <div class="win95-body" id="botHall"></div>
+    </div>
+
     <!-- Painel administrativo da biblioteca de vídeos -->
     <div class="win95-window" id="winAdmin" style="top: 70px; left: 180px; width: 820px; max-width: 95vw;">
         <div class="win95-titlebar" onmousedown="startDragWindow(event, 'winAdmin')">
@@ -307,6 +328,11 @@
                 <div class="start-app-item" onclick="openWindow('winNews'); toggleStartMenu();">
                     <img src="icons/news.svg" class="start-app-icon-img" alt="Novidades">
                     <div class="start-app-text">Novidades da Novamato</div>
+                </div>
+
+                <div class="start-app-item" onclick="openWindow('winBot'); toggleStartMenu();">
+                    <img src="icons/bot.svg" class="start-app-icon-img" alt="Bot">
+                    <div class="start-app-text">Hall do Bot</div>
                 </div>
             </div>
 
