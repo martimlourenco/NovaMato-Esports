@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clash Royale — Novamato Esports</title>
     <link rel="icon" type="image/png" href="imagens/favicon.png?v=9999">
-    <link rel="stylesheet" href="styles.css?v=9999">
+    <link rel="stylesheet" href="styles.css?v=20261218_xp2">
 </head>
-<body>
+<body class="xp-page">
     <!-- Left Vertical Social Dock -->
     <aside class="social-sidebar">
         <a href="https://discord.gg/Yk3yHaqqCX" target="_blank">Discord</a>
@@ -84,7 +84,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=9999"></script>
+    <script src="script.js?v=20261218_xp2"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const grid = document.getElementById('crGrid');
@@ -108,7 +108,6 @@
                             <span style="font-weight: 800; color: var(--accent-bright);">🏆 ${p.trophies}</span>
                         </div>
                     `;
-                    card.addEventListener('click', () => openModal({ ...p, game: 'Clash Royale', type: 'clash' }));
                     grid.appendChild(card);
                 });
             }

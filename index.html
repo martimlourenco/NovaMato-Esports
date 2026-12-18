@@ -6,26 +6,26 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Novamato 95 — Sistema Operativo e Centro de Jogos</title>
+    <title>Novamato XP — Sistema Operativo e Centro de Jogos</title>
     <link rel="icon" type="image/png" href="imagens/favicon.png?v=20260909b">
-    <link rel="stylesheet" href="styles.css?v=20261218_xp">
+    <link rel="stylesheet" href="styles.css?v=20261218_xp2">
 </head>
 <body>
 
-    <!-- 🖥️ AUTHENTIC WINDOWS 95 BOOT SEQUENCE SCREEN -->
+    <!-- 🖥️ ECRÃ DE ARRANQUE AO ESTILO WINDOWS XP -->
     <div id="winBootScreen" class="boot-screen">
         <div class="boot-container">
             <div class="boot-logo-box">
-                <img src="icons/win95_logo.svg" class="boot-logo-img" alt="Windows Logo">
+                <img src="icons/xp_logo.svg" class="boot-logo-img" alt="">
                 <div class="boot-brand-title">
-                    <span class="boot-title-main">Microsoft Windows<span class="boot-title-95">95</span></span>
-                    <span class="boot-title-sub">NOVAMATO ESPORTS EDITION</span>
+                    <span class="boot-title-main">Novamato<span class="boot-title-95">xp</span></span>
+                    <span class="boot-title-sub">Esports Edition</span>
                 </div>
             </div>
 
             <div class="boot-status-text" id="bootStatusText">A iniciar o sistema operativo...</div>
 
-            <!-- Classic Win95 Animated Marquee Bar -->
+            <!-- Barra de progresso -->
             <div class="boot-progress-frame">
                 <div class="boot-progress-bar">
                     <div class="boot-block"></div>
@@ -40,8 +40,6 @@
         </div>
     </div>
 
-    <!-- 🌌 AMBIENT PARTICLE BACKGROUND CANVAS -->
-    <canvas id="bgCanvas"></canvas>
 
     <!-- 🖥️ DESKTOP SHORTCUT APPS -->
     <div id="desktop">
@@ -319,21 +317,18 @@
 
 
     <!-- ====================================================================
-         🎛️ AUTHENTIC WINDOWS 95 START MENU
+         🎛️ MENU INICIAR AO ESTILO WINDOWS XP
          ==================================================================== -->
     <div id="startMenu">
-        <div class="start-sidebar-banner">
-            <span><strong>NOVAMATO</strong> 95</span>
-        </div>
         <div class="start-main-container">
             <div class="start-header-profile">
                 <div class="profile-badge"></div>
                 <div>
-                    <div style="font-weight: 800; font-size: 0.9rem; color: #000000;">NOVAMATO ESPORTS</div>
-                    <div style="font-size: 0.7rem; color: #555555;">Sistema Operativo Novamato 95</div>
+                    <div class="start-user-name">Novamato Esports</div>
                 </div>
             </div>
 
+            <div class="start-columns">
             <div class="start-apps-list">
                 <div class="start-app-item" onclick="openWindow('winCS2'); toggleStartMenu();">
                     <img src="icons/cs2.svg" class="start-app-icon-img" alt="CS2">
@@ -378,13 +373,20 @@
                 </div>
             </div>
 
-            <div class="start-divider"></div>
+            <div class="start-places">
+                <a class="start-app-item" href="https://discord.gg/Yk3yHaqqCX" target="_blank">
+                    <img src="icons/discord.svg" class="start-app-icon-img" alt="">
+                    <div class="start-app-text">Discord</div>
+                </a>
+                <button class="start-app-item" onclick="cycleWallpaper()">
+                    <img src="icons/wallpaper.svg" class="start-app-icon-img" alt="">
+                    <div class="start-app-text">Mudar fundo</div>
+                </button>
+            </div>
+            </div>
 
             <div class="start-footer-bar">
-                <button class="retro-btn" onclick="cycleWallpaper()">
-                    <img src="icons/wallpaper.svg" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;">Mudar Fundo
-                </button>
-
+                <button onclick="location.reload()"><span aria-hidden="true">↻</span> Reiniciar</button>
             </div>
         </div>
     </div>
@@ -416,7 +418,7 @@
     <footer id="taskbar">
         <div class="taskbar-left">
             <button class="start-btn" id="startBtn" onclick="toggleStartMenu()">
-                <img src="icons/win95_logo.svg" style="width: 18px; height: 18px;" alt="Logo">
+                <img src="icons/xp_logo.svg" alt="">
                 <span>Iniciar</span>
             </button>
             <div class="taskbar-tabs" id="taskbarTabs"></div>
@@ -424,12 +426,12 @@
 
         <div class="system-tray">
             <span class="vndl-tray-tag">VNDL</span>
-            <span style="color: #008000; font-weight: 900;">● ONLINE</span>
-            <span id="systemClock">00:00:00</span>
+            <span class="tray-online">● Online</span>
+            <span id="systemClock">00:00</span>
         </div>
     </footer>
 
-    <script src="script.js?v=20261218_xp"></script>
-    <script src="torneio.js?v=20261218_xp"></script>
+    <script src="script.js?v=20261218_xp2"></script>
+    <script src="torneio.js?v=20261218_xp2"></script>
 </body>
 </html>
