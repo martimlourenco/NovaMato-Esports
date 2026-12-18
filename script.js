@@ -25,22 +25,6 @@ let HIGHLIGHT_VIDEO = {
     subscribers: '1.482'
 };
 
-// 3. BASE DE DADOS DE PARTIDAS JOGADAS (CAPS / HALL OF FAME)
-let PLAYER_MATCH_STATS = {
-    'FurryFeetLover_69': { matches: 51, photo: 'imagens/4.jpg' },
-    'migga': { matches: 46, photo: 'imagens/2.jpg' },
-    'white': { matches: 43, photo: 'imagens/1.jpg' },
-    'CØSTA': { matches: 38, photo: 'imagens/3.jpg' },
-    't6maj': { matches: 35, photo: 'imagens/10.jpg' },
-    'Optrista_CG': { matches: 34, photo: 'imagens/8.jpg' },
-    'Mr.Pigeon': { matches: 31, photo: 'imagens/6.jpg' },
-    'mr.albuquecas': { matches: 29, photo: 'imagens/5.jpg' },
-    'Tutury': { matches: 28, photo: 'imagens/9.jpg' },
-    'Neto': { matches: 26, photo: 'imagens/7.jpg' },
-    'paulo minoso-': { matches: 25, photo: 'imagens/12.jpg' },
-    'SIDST': { matches: 22, photo: 'imagens/11.jpg' }
-};
-
 // 4. HISTÓRICO DE RESULTADOS DE PARTIDAS (COM MIN. 3 MEMBROS & RANDOMS)
 let MATCH_RESULTS = [
     {
@@ -114,9 +98,6 @@ try {
     
     const sVid = localStorage.getItem('novamato_custom_vid');
     if (sVid) HIGHLIGHT_VIDEO = JSON.parse(sVid);
-
-    const sStats = localStorage.getItem('novamato_custom_match_stats');
-    if (sStats) PLAYER_MATCH_STATS = JSON.parse(sStats);
 
     const sResults = localStorage.getItem('novamato_custom_results');
     if (sResults) MATCH_RESULTS = JSON.parse(sResults);
@@ -704,15 +685,8 @@ function submitDropdownCheckin() {
     COMPETITIVE_EVENT.checkedInPlayers.push({ name, role });
     localStorage.setItem('novamato_custom_event', JSON.stringify(COMPETITIVE_EVENT));
 
-    if (!PLAYER_MATCH_STATS[name]) {
-        PLAYER_MATCH_STATS[name] = { matches: 1, photo: 'imagens/favicon.png' };
-    } else {
-        PLAYER_MATCH_STATS[name].matches += 1;
-    }
-    localStorage.setItem('novamato_custom_match_stats', JSON.stringify(PLAYER_MATCH_STATS));
 
     renderAttendanceHub();
-    renderCapsLeaderboard();
     showToast(`✅ Presença confirmada para ${name}!`);
     playRetroSound('open');
 }
@@ -721,13 +695,7 @@ function cancelCheckin(name) {
     COMPETITIVE_EVENT.checkedInPlayers = COMPETITIVE_EVENT.checkedInPlayers.filter(p => p.name !== name);
     localStorage.setItem('novamato_custom_event', JSON.stringify(COMPETITIVE_EVENT));
 
-    if (PLAYER_MATCH_STATS[name] && PLAYER_MATCH_STATS[name].matches > 0) {
-        PLAYER_MATCH_STATS[name].matches -= 1;
-        localStorage.setItem('novamato_custom_match_stats', JSON.stringify(PLAYER_MATCH_STATS));
-    }
-
     renderAttendanceHub();
-    renderCapsLeaderboard();
     showToast(`Presença de ${name} cancelada.`);
     playRetroSound('click');
 }
@@ -1204,31 +1172,6 @@ function renderMatchResults() {
             <div>${lineupTags}</div>
         `;
         container.appendChild(card);
-    });
-}
-
-function renderCapsLeaderboard() {
-    const container = document.getElementById('capsLeaderboard');
-    if (!container) return;
-
-    const sortedPlayers = Object.entries(PLAYER_MATCH_STATS).map(([name, data]) => ({
-        name,
-        ...data
-    })).sort((a, b) => b.matches - a.matches);
-
-    container.innerHTML = '';
-    sortedPlayers.forEach((p, index) => {
-        const item = document.createElement('div');
-        item.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--win-card-bg); border: 1px solid #c9c7ba; margin-bottom: 0.45rem;';
-
-        item.innerHTML = `
-            <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <span style="font-family: var(--font-mono); font-weight: 900; font-size: 0.8rem; color: var(--accent);">#${String(index + 1).padStart(2, '0')}</span>
-                <strong style="color: #1a1a1a; font-size: 0.9rem;">${p.name}</strong>
-            </div>
-            <div style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent-bright); font-weight: 800;">${p.matches} JOGOS</div>
-        `;
-        container.appendChild(item);
     });
 }
 
@@ -2220,16 +2163,8 @@ function submitMatchResult() {
     MATCH_RESULTS.unshift(newMatch);
     localStorage.setItem('novamato_custom_results', JSON.stringify(MATCH_RESULTS));
 
-    // Atualizar partidas dos atletas na BD
-    lineup.forEach(name => {
-        if (name !== 'Random' && PLAYER_MATCH_STATS[name]) {
-            PLAYER_MATCH_STATS[name].matches = (PLAYER_MATCH_STATS[name].matches || 0) + 1;
-        }
-    });
-    localStorage.setItem('novamato_custom_match_stats', JSON.stringify(PLAYER_MATCH_STATS));
 
     renderMatchResults();
-    renderCapsLeaderboard();
     renderAdminVaultBody();
     showToast(`🏆 Partida contra ${opponent} registada com sucesso!`);
     playRetroSound('open');
@@ -3010,10 +2945,9 @@ function confirmTrade(ticker, mode) {
 // 🌌 WALLPAPER SYSTEM
 // ====================================================================
 const WALLPAPERS = [
-    'imagens/win_xp_bliss.jpg',
-    'imagens/win95_clouds.jpg',
-    'imagens/win95_teal_logo.jpg',
-    'imagens/novamato_95_wallpaper.jpg'
+    'imagens/xp_colina.jpg',
+    'imagens/xp_lago.jpg',
+    'imagens/win95_clouds.jpg'
 ];
 
 let currentWallpaperIndex = 0;
@@ -3024,7 +2958,7 @@ function initWallpaper() {
         currentWallpaperIndex = WALLPAPERS.indexOf(saved);
         document.body.style.backgroundImage = `url('${saved}')`;
     } else {
-        currentWallpaperIndex = WALLPAPERS.indexOf('imagens/win_xp_bliss.jpg');
+        currentWallpaperIndex = WALLPAPERS.indexOf('imagens/xp_colina.jpg');
         document.body.style.backgroundImage = `url('${WALLPAPERS[currentWallpaperIndex]}')`;
         localStorage.setItem('novamato_wallpaper_xp', WALLPAPERS[currentWallpaperIndex]);
     }
@@ -3048,7 +2982,6 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCS2Grid();
     renderAttendanceHub();
     renderMatchResults();
-    renderCapsLeaderboard();
     renderClashGrid();
     renderHighlightVideo();
     renderNewsFeed();

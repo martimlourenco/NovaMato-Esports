@@ -54,7 +54,7 @@ html, body {
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-    background: #245edb url('imagens/win_xp_bliss.jpg') no-repeat center center fixed;
+    background: #245edb url('imagens/xp_colina.jpg') no-repeat center center fixed;
     background-size: cover;
     font-family: var(--font-body);
     color: #000000;
@@ -1120,7 +1120,7 @@ html, body {
    ==================================================================== */
 html,
 body {
-    background: #245edb url('imagens/novamato_95_wallpaper.jpg') no-repeat center center fixed;
+    background: #245edb url('imagens/xp_colina.jpg') no-repeat center center fixed;
     background-size: cover;
 }
 
@@ -2381,7 +2381,7 @@ button.tournament-side:not(:disabled):hover { background: #e8f0fd; }
    🖥️ AMBIENTE DE TRABALHO, BARRA E MENU INICIAR AO ESTILO WINDOWS XP
    ==================================================================== */
 body {
-    background-image: url('imagens/win_xp_bliss.jpg');
+    background-image: url('imagens/xp_colina.jpg');
     font-family: Tahoma, 'Segoe UI', sans-serif;
 }
 
@@ -2759,6 +2759,5 @@ html:has(.xp-page) { width: auto; height: auto; overflow: auto; }
 
 /* No telemóvel, os blocos lado a lado passam a uma coluna */
 @media (max-width: 768px) {
-    #winResults .win95-body > div,
     #botHall > div:first-child { grid-template-columns: minmax(0, 1fr) !important; }
 }

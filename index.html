@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <title>Novamato XP — Sistema Operativo e Centro de Jogos</title>
     <link rel="icon" type="image/png" href="imagens/favicon.png?v=20260909b">
-    <link rel="stylesheet" href="styles.css?v=20261218_xp2">
+    <link rel="stylesheet" href="styles.css?v=20261218_xp3">
 </head>
 <body>
 
@@ -126,11 +126,11 @@
     <!-- ====================================================================
          🪟 WINDOW 3: MATCH RESULTS & CAPS RECORD BREAKERS
          ==================================================================== -->
-    <div class="win95-window" id="winResults" style="top: 80px; left: 200px; width: 780px;">
+    <div class="win95-window" id="winResults" style="top: 80px; left: 200px; width: 560px;">
         <div class="win95-titlebar" onmousedown="startDragWindow(event, 'winResults')">
             <div class="titlebar-left">
                 <img src="icons/results.svg" class="titlebar-icon" alt="Resultados">
-                <span>Resultados_Jogos.log — Histórico de Partidas e Hall of Fame</span>
+                <span>Resultados_Jogos.log — Histórico de Partidas</span>
             </div>
             <div class="titlebar-controls" onmousedown="event.stopPropagation()">
                 <button class="win-btn" onclick="minimizeWindow('winResults')">_</button>
@@ -139,16 +139,8 @@
             </div>
         </div>
         <div class="win95-body">
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
-                <div>
-                    <div style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); margin-bottom: 0.75rem;">[ RESULTADOS RECENTES ]</div>
-                    <div id="matchResultsGrid"></div>
-                </div>
-                <div>
-                    <div style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); margin-bottom: 0.75rem;">[ RECORDISTAS DE PARTIDAS ]</div>
-                    <div id="capsLeaderboard"></div>
-                </div>
-            </div>
+            <div style="font-size: 0.8rem; color: var(--accent); margin-bottom: 0.75rem;">[ RESULTADOS RECENTES ]</div>
+            <div id="matchResultsGrid"></div>
         </div>
     </div>
 
@@ -339,7 +331,7 @@
 
                 <div class="start-app-item" onclick="openWindow('winResults'); toggleStartMenu();">
                     <img src="icons/results.svg" class="start-app-icon-img" alt="Resultados">
-                    <div class="start-app-text">Resultados &amp; Hall of Fame</div>
+                    <div class="start-app-text">Resultados</div>
                 </div>
 
                 <div class="start-app-item" onclick="openWindow('winMinecraft'); toggleStartMenu();">
@@ -431,7 +423,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=20261218_xp2"></script>
-    <script src="torneio.js?v=20261218_xp2"></script>
+    <script src="script.js?v=20261218_xp3"></script>
+    <script src="torneio.js?v=20261218_xp3"></script>
 </body>
 </html>
