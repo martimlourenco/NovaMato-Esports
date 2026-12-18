@@ -66,21 +66,28 @@ let MATCH_RESULTS = [
 ];
 
 // 5. PRÓXIMO EVENTO COMPETITIVO & CHECK-IN (RSVP)
-let defaultMeetTarget = new Date();
-defaultMeetTarget.setDate(defaultMeetTarget.getDate() + 3);
-defaultMeetTarget.setHours(21, 0, 0, 0);
+// Sem evento por defeito: o banner só aparece quando existe um evento real.
+const EMPTY_EVENT = { title: '', dateText: '', targetDate: '', maxSlots: 5, checkedInPlayers: [] };
+// Depois da hora de início, o evento continua visível "a decorrer" durante este período.
+const EVENT_LIVE_DURATION_MS = 3 * 60 * 60 * 1000;
 
-let COMPETITIVE_EVENT = {
-    title: 'CS2 5V5 COMPETITIVE — PARTIDA PREMIER / MATCHMAKING',
-    dateText: 'Sexta-feira · 21:00 (Premier / Discord #jogos)',
-    targetDate: defaultMeetTarget.toISOString().slice(0, 16),
-    maxSlots: 5,
-    checkedInPlayers: [
-        { name: 'FurryFeetLover_69', role: 'Titular' },
-        { name: 'migga', role: 'Titular' },
-        { name: 'white', role: 'Titular' }
-    ]
-};
+let COMPETITIVE_EVENT = { ...EMPTY_EVENT, checkedInPlayers: [] };
+
+function isEventActive(event) {
+    const start = new Date(event?.targetDate || '').getTime();
+    return !isNaN(start) && start + EVENT_LIVE_DURATION_MS > Date.now();
+}
+
+function isSameEvent(a, b) {
+    return a?.title === b?.title && a?.targetDate === b?.targetDate;
+}
+
+function clearActiveEvent() {
+    COMPETITIVE_EVENT = { ...EMPTY_EVENT, checkedInPlayers: [] };
+    localStorage.removeItem('novamato_custom_event');
+    renderAttendanceHub();
+    updateCountdown();
+}
 
 let EVENT_LIBRARY = [];
 let NEWS_LIBRARY = [];
@@ -257,14 +264,14 @@ function getLeetifyRatingStyle(ratingVal) {
     }
     let formattedText = num > 0 ? `+${num.toFixed(2)}` : `${num.toFixed(2)}`;
     if (num > 0) {
-        if (num >= 5.0) return { color: '#4ade80', text: formattedText, glow: '0 0 18px rgba(74, 222, 128, 0.7)' };
-        if (num >= 2.5) return { color: '#00f59b', text: formattedText, glow: '0 0 14px rgba(0, 245, 155, 0.5)' };
-        return { color: '#00df81', text: formattedText, glow: '0 0 10px rgba(0, 223, 129, 0.4)' };
+        if (num >= 5.0) return { color: '#00753a', text: formattedText, glow: '0 0 18px rgba(74, 222, 128, 0.7)' };
+        if (num >= 2.5) return { color: '#00753a', text: formattedText, glow: '0 0 14px rgba(0, 245, 155, 0.5)' };
+        return { color: '#00753a', text: formattedText, glow: '0 0 10px rgba(0, 223, 129, 0.4)' };
     } else if (num < 0) {
-        if (num <= -3.0) return { color: '#ef4444', text: formattedText, glow: '0 0 18px rgba(239, 68, 68, 0.7)' };
-        return { color: '#f87171', text: formattedText, glow: '0 0 12px rgba(248, 113, 113, 0.5)' };
+        if (num <= -3.0) return { color: '#c01818', text: formattedText, glow: '0 0 18px rgba(239, 68, 68, 0.7)' };
+        return { color: '#c01818', text: formattedText, glow: '0 0 12px rgba(248, 113, 113, 0.5)' };
     }
-    return { color: '#94a3b8', text: '0.00', glow: 'none' };
+    return { color: '#555555', text: '0.00', glow: 'none' };
 }
 
 function formatToPortugueseDate(isoStr) {
@@ -465,6 +472,7 @@ function updateTaskbarTabs() {
         { id: 'winClash', name: 'Clash Royale', icon: 'icons/clash.svg' },
         { id: 'winHighlight', name: 'Melhores Jogadas', icon: 'icons/video.svg' },
         { id: 'winNews', name: 'Novidades', icon: 'icons/news.svg' },
+        { id: 'winTournament', name: 'Torneios 1v1', icon: 'icons/torneio.svg' },
         { id: 'winBot', name: 'Hall do Bot', icon: 'icons/bot.svg' },
         { id: 'winAdmin', name: 'Painel Admin', icon: 'icons/admin.svg' }
     ];
@@ -513,17 +521,17 @@ function renderTopPlayer() {
                 <div class="retro-mvp-avatar" style="background-image: url('${CS2_TOP_PLAYER.photo}');"></div>
                 <div>
                     <div style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent);">${CS2_TOP_PLAYER.badge}</div>
-                    <h2 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 900; color: #fff;">${CS2_TOP_PLAYER.name}</h2>
+                    <h2 style="font-family: var(--font-heading); font-size: 1.8rem; font-weight: 900; color: #1a1a1a;">${CS2_TOP_PLAYER.name}</h2>
                     <div style="font-size: 0.8rem; color: var(--text-dim);">NOVAMATO · CAPITÃO & IGL</div>
                 </div>
             </div>
             <div style="display: flex; gap: 1rem; align-items: center;">
-                <div style="background: #000; padding: 0.5rem 1rem; border: 1px solid var(--border-hairline); text-align: center;">
+                <div style="background: #f5f4ec; padding: 0.5rem 1rem; border: 1px solid var(--border-hairline); text-align: center;">
                     <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 900; color: ${rStyle.color};">${rStyle.text}</div>
                     <div style="font-size: 0.68rem; color: var(--text-dim);">RATING LEETIFY</div>
                 </div>
-                <div style="background: #000; padding: 0.5rem 1rem; border: 1px solid var(--border-hairline); text-align: center;">
-                    <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 900; color: #fff;">${CS2_TOP_PLAYER.kd}</div>
+                <div style="background: #f5f4ec; padding: 0.5rem 1rem; border: 1px solid var(--border-hairline); text-align: center;">
+                    <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 900; color: #1a1a1a;">${CS2_TOP_PLAYER.kd}</div>
                     <div style="font-size: 0.68rem; color: var(--text-dim);">RÁCIO K/D</div>
                 </div>
                 <a href="${CS2_TOP_PLAYER.leetifyUrl}" target="_blank" class="retro-btn retro-btn-accent">Estatísticas ↗</a>
@@ -543,7 +551,7 @@ function renderCS2Grid() {
             <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
                 <div style="width: 42px; height: 42px; border: 1px solid #fff; background: url('${p.photo}') center/cover;"></div>
                 <div>
-                    <div style="font-family: var(--font-heading); font-weight: 900; font-size: 1rem; color: #fff;">${p.name}</div>
+                    <div style="font-family: var(--font-heading); font-weight: 900; font-size: 1rem; color: #1a1a1a;">${p.name}</div>
                     <div style="font-size: 0.72rem; color: var(--text-dim);">#${String(idx+1).padStart(2,'0')} Atleta Oficial</div>
                 </div>
             </div>
@@ -565,7 +573,7 @@ function renderClashGrid() {
         card.className = 'retro-card';
         card.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <strong style="font-size: 1rem; color: #fff;">${p.name}</strong>
+                <strong style="font-size: 1rem; color: #1a1a1a;">${p.name}</strong>
                 <span style="font-size: 0.75rem; color: var(--gold);">${p.trophies} 🏆</span>
             </div>
             <div style="font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim);">${p.tag} · ${p.role}</div>
@@ -583,6 +591,11 @@ function renderAttendanceHub() {
     const container = document.getElementById('attendanceWidget');
     if (!container || !COMPETITIVE_EVENT) return;
 
+    if (!isEventActive(COMPETITIVE_EVENT)) {
+        container.innerHTML = '<div style="padding: 2rem; text-align: center; color: var(--text-dim);">📅 Não há eventos agendados.</div>';
+        return;
+    }
+
     const formattedDate = formatToPortugueseDate(COMPETITIVE_EVENT.targetDate);
     const confirmedCount = COMPETITIVE_EVENT.checkedInPlayers.length;
 
@@ -594,9 +607,9 @@ function renderAttendanceHub() {
                 <div class="retro-slot-box filled">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                         <span style="font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent); font-weight: 800;">SLOT #${i+1}</span>
-                        <button onclick="cancelCheckin('${p.name}')" style="background: none; border: none; color: #fff; cursor: pointer;">&times;</button>
+                        <button onclick="cancelCheckin('${p.name}')" style="background: none; border: none; color: #1a1a1a; cursor: pointer;">&times;</button>
                     </div>
-                    <div style="font-family: var(--font-heading); font-weight: 900; font-size: 1rem; color: #fff; margin-top: 0.35rem;">${p.name}</div>
+                    <div style="font-family: var(--font-heading); font-weight: 900; font-size: 1rem; color: #1a1a1a; margin-top: 0.35rem;">${p.name}</div>
                 </div>
             `;
         } else {
@@ -615,10 +628,10 @@ function renderAttendanceHub() {
     });
 
     container.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #c9c7ba; padding-bottom: 1rem;">
             <div>
                 <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent);">● TARGET COMPETITIVE MATCH</div>
-                <h3 style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 900; color: #fff;">${COMPETITIVE_EVENT.title}</h3>
+                <h3 style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 900; color: #1a1a1a;">${COMPETITIVE_EVENT.title}</h3>
                 <div style="font-size: 0.82rem; color: var(--text-dim);">📅 ${formattedDate} · ${COMPETITIVE_EVENT.dateText}</div>
             </div>
             <div style="background: rgba(0,223,129,0.1); border: 1px solid var(--accent); padding: 0.4rem 0.85rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent-bright); font-weight: 800;">
@@ -649,7 +662,7 @@ function renderAttendanceHub() {
             ${slotsHtml}
         </div>
 
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; background: #000; padding: 1rem; border: 2px inset var(--win-shadow);">
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; background: #f5f4ec; padding: 1rem; border: 2px inset var(--win-shadow);">
             <select id="checkinMemberSelect" class="retro-select" style="flex: 2;">
                 ${memberOptions}
             </select>
@@ -717,6 +730,11 @@ function cancelCheckin(name) {
 }
 
 function updateCountdown() {
+    const bannerEl = document.getElementById('liveEventBanner');
+    const active = isEventActive(COMPETITIVE_EVENT);
+    if (bannerEl) bannerEl.hidden = !active;
+    if (!active) return;
+
     const target = new Date(COMPETITIVE_EVENT.targetDate).getTime();
     const now = new Date().getTime();
     const diff = target - now;
@@ -769,27 +787,31 @@ function updateCountdown() {
 }
 
 async function loadStaticEvents() {
+    const localLibrary = EVENT_LIBRARY;
+    let upcoming = [];
     try {
         const response = await fetch('events.json', { cache: 'no-store' });
-        if (!response.ok) return;
-        const events = await response.json();
-        if (!Array.isArray(events)) return;
-
-        EVENT_LIBRARY = events;
-        const upcoming = events
-            .filter(event => event?.targetDate && new Date(event.targetDate).getTime() > Date.now())
-            .sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
-
-        if (upcoming.length) {
-            COMPETITIVE_EVENT = {
-                ...COMPETITIVE_EVENT,
-                ...upcoming[0],
-                checkedInPlayers: upcoming[0].checkedInPlayers || []
-            };
-            renderAttendanceHub();
-            updateCountdown();
+        const events = response.ok ? await response.json() : [];
+        if (Array.isArray(events) && events.length) {
+            EVENT_LIBRARY = events;
+            upcoming = events
+                .filter(isEventActive)
+                .sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
         }
     } catch (e) {}
+
+    if (upcoming.length) {
+        COMPETITIVE_EVENT = {
+            ...COMPETITIVE_EVENT,
+            ...upcoming[0],
+            checkedInPlayers: upcoming[0].checkedInPlayers || []
+        };
+        renderAttendanceHub();
+        updateCountdown();
+    } else if (!localLibrary.some(event => isSameEvent(event, COMPETITIVE_EVENT))) {
+        // Evento antigo guardado no browser que já não existe em lado nenhum
+        clearActiveEvent();
+    }
 }
 
 function upsertEventInLibrary(event) {
@@ -856,8 +878,9 @@ function loadEventFromLibrary(index) {
 
 function removeEventFromLibrary(index) {
     if (!confirm('Remover este evento da biblioteca?')) return;
-    EVENT_LIBRARY.splice(Number(index), 1);
+    const [removed] = EVENT_LIBRARY.splice(Number(index), 1);
     localStorage.setItem('novamato_event_library', JSON.stringify(EVENT_LIBRARY));
+    if (isSameEvent(removed, COMPETITIVE_EVENT)) clearActiveEvent();
     renderAdminVaultBody();
     showToast('Evento removido da biblioteca.');
 }
@@ -892,17 +915,17 @@ function renderNewsFeed() {
     );
 
     container.innerHTML = sortedNews.length ? sortedNews.map(item => `
-        <article style="background: #111827; border: 1px solid rgba(148,163,184,0.22); border-left: 4px solid ${item.color || '#00df81'}; padding: 1rem; margin-bottom: 0.75rem;">
+        <article style="background: #ffffff; border: 1px solid #c9c7ba; border-left: 4px solid ${item.color || '#00df81'}; padding: 1rem; margin-bottom: 0.75rem;">
             ${item.image && (!item.imageExpiresAt || new Date(item.imageExpiresAt).getTime() > now) ? `<img class="news-feed-image" src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}">` : ''}
             <div style="display:flex; justify-content:space-between; gap:1rem; margin-bottom:0.45rem;">
-                <strong style="color:#fff; font-family:var(--font-heading); font-size:1rem;">${escapeYtHtml(item.title)}</strong>
-                <span style="color:#94a3b8; font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap;">${escapeYtHtml(item.date || '')}</span>
+                <strong style="color:#1a1a1a; font-family:var(--font-heading); font-size:1rem;">${escapeYtHtml(item.title)}</strong>
+                <span style="color:#555555; font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap;">${escapeYtHtml(item.date || '')}</span>
             </div>
-            <p style="color:#cbd5e1; font-size:0.85rem; line-height:1.55;">${escapeYtHtml(item.text)}</p>
+            <p style="color:#333333; font-size:0.85rem; line-height:1.55;">${escapeYtHtml(item.text)}</p>
         </article>
     `).join('') : `
-        <div style="text-align:center; padding:3rem 1rem; color:#94a3b8;">
-            <strong style="display:block; color:#fff; margin-bottom:0.5rem;">Sem novidades publicadas</strong>
+        <div style="text-align:center; padding:3rem 1rem; color:#555555;">
+            <strong style="display:block; color:#1a1a1a; margin-bottom:0.5rem;">Sem novidades publicadas</strong>
             Usa o painel administrativo para criar a primeira notícia.
         </div>
     `;
@@ -1048,44 +1071,44 @@ function renderBotHall() {
 
     const currentPhoto = getPlayerPhoto(BOT_HALL.currentBot);
     const editionsHtml = [...BOT_HALL.editions].reverse().map((item, index) =>
-        `<article style="display:flex; gap:12px; align-items:center; background:#111827; border:1px solid rgba(148,163,184,0.22); padding:10px; margin-bottom:8px;">
+        `<article style="display:flex; gap:12px; align-items:center; background:#ffffff; border:1px solid #c9c7ba; padding:10px; margin-bottom:8px;">
             <img src="${getPlayerPhoto(item.winner)}" alt="${escapeYtHtml(item.winner)}" style="width:46px; height:46px; object-fit:cover; border:2px solid #f97316;">
             <div style="flex:1;">
-                <div style="font-family:var(--font-mono); color:#f97316; font-size:0.72rem;">${escapeYtHtml(item.edition)}</div>
-                <strong style="display:block; color:#fff; font-size:1rem;">${escapeYtHtml(item.winner)}</strong>
-                <span style="color:#94a3b8; font-size:0.75rem;">${escapeYtHtml(item.note || '')}</span>
+                <div style="font-family:var(--font-mono); color:#b03a06; font-size:0.72rem;">${escapeYtHtml(item.edition)}</div>
+                <strong style="display:block; color:#1a1a1a; font-size:1rem;">${escapeYtHtml(item.winner)}</strong>
+                <span style="color:#555555; font-size:0.75rem;">${escapeYtHtml(item.note || '')}</span>
             </div>
-            <span style="color:#fbbf24; font-weight:900;">🏆 ${escapeYtHtml(formatBotDate(item.date))}</span>
+            <span style="color:#8a5a00; font-weight:900;">🏆 ${escapeYtHtml(formatBotDate(item.date))}</span>
         </article>`
     ).join('');
 
     const standingsHtml = ranked.map(([name, titles], index) =>
-        `<div style="display:flex; align-items:center; gap:8px; padding:8px; border-bottom:1px solid rgba(148,163,184,0.14);">
-            <strong style="width:24px; color:${index === 0 ? '#f97316' : '#94a3b8'};">#${index + 1}</strong>
+        `<div style="display:flex; align-items:center; gap:8px; padding:8px; border-bottom:1px solid #c9c7ba;">
+            <strong style="width:24px; color:${index === 0 ? '#b03a06' : '#555555'};">#${index + 1}</strong>
             <img src="${getPlayerPhoto(name)}" alt="${escapeYtHtml(name)}" style="width:34px; height:34px; object-fit:cover;">
-            <strong style="flex:1; color:#fff;">${escapeYtHtml(name)}</strong>
-            <span style="color:#fbbf24; font-weight:900;">${titles} ${titles === 1 ? 'título' : 'títulos'}</span>
+            <strong style="flex:1; color:#1a1a1a;">${escapeYtHtml(name)}</strong>
+            <span style="color:#8a5a00; font-weight:900;">${titles} ${titles === 1 ? 'título' : 'títulos'}</span>
         </div>`
     ).join('');
 
     container.innerHTML = `
         <div style="display:grid; grid-template-columns:1.15fr .85fr; gap:12px;">
-            <div style="background:linear-gradient(135deg,#1f2937,#111827); border:2px solid #f97316; padding:1.25rem;">
-                <div style="color:#fb923c; font-family:var(--font-mono); font-size:0.72rem; margin-bottom:8px;">[ BOT ATUAL DA NOVAMATO ]</div>
+            <div style="background:#fff7e6; border:2px solid #f97316; padding:1.25rem;">
+                <div style="color:#b03a06; font-family:var(--font-mono); font-size:0.72rem; margin-bottom:8px;">[ BOT ATUAL DA NOVAMATO ]</div>
                 <div style="display:flex; align-items:center; gap:14px;">
                     <img src="${currentPhoto}" alt="${escapeYtHtml(BOT_HALL.currentBot)}" style="width:88px;height:88px;object-fit:cover;border:3px solid #f97316;">
                     <div>
-                        <h2 style="font-family:var(--font-heading); color:#fff; font-size:1.55rem;">${escapeYtHtml(BOT_HALL.currentBot)}</h2>
-                        <div style="color:#94a3b8;font-size:0.78rem;">${BOT_HALL.editions.length} edições realizadas</div>
+                        <h2 style="font-family:var(--font-heading); color:#1a1a1a; font-size:1.55rem;">${escapeYtHtml(BOT_HALL.currentBot)}</h2>
+                        <div style="color:#555555;font-size:0.78rem;">${BOT_HALL.editions.length} edições realizadas</div>
                     </div>
                 </div>
             </div>
-            <div style="background:#000;border:1px solid #334155;">
-                <div style="background:#1e293b;padding:8px 10px;color:#fbbf24;font-family:var(--font-mono);font-size:0.72rem;font-weight:900;">[ TABELA DOS BOTS ]</div>
+            <div style="background:#f5f4ec;border:1px solid #c9c7ba;">
+                <div style="background:#dfe8f6;padding:8px 10px;color:#8a5a00;font-family:var(--font-mono);font-size:0.72rem;font-weight:900;">[ TABELA DOS BOTS ]</div>
                 ${standingsHtml}
             </div>
         </div>
-        <div style="font-family:var(--font-mono);font-size:0.75rem;color:#94a3b8;text-transform:uppercase;margin:1rem 0 0.6rem;">[ Histórico das Edições ]</div>
+        <div style="font-family:var(--font-mono);font-size:0.75rem;color:#555555;text-transform:uppercase;margin:1rem 0 0.6rem;">[ Histórico das Edições ]</div>
         ${editionsHtml}
     `;
 }
@@ -1154,15 +1177,15 @@ function renderMatchResults() {
     container.innerHTML = '';
     MATCH_RESULTS.forEach(r => {
         const card = document.createElement('div');
-        card.style.cssText = 'background: var(--win-card-bg); border: 1px solid rgba(255,255,255,0.1); padding: 0.85rem; margin-bottom: 0.75rem;';
+        card.style.cssText = 'background: var(--win-card-bg); border: 1px solid #c9c7ba; padding: 0.85rem; margin-bottom: 0.75rem;';
 
-        let outcomeColor = r.outcome === 'win' ? 'var(--accent-bright)' : (r.outcome === 'loss' ? '#f87171' : 'var(--text-muted)');
+        let outcomeColor = r.outcome === 'win' ? 'var(--accent-bright)' : (r.outcome === 'loss' ? '#c01818' : 'var(--text-muted)');
         let outcomeText = r.outcome === 'win' ? 'VITÓRIA' : (r.outcome === 'loss' ? 'DERROTA' : 'EMPATE');
 
         let lineupTags = '';
         r.lineup.forEach(p => {
             if (p === 'Random') {
-                lineupTags += `<span style="background: #000; padding: 0.15rem 0.4rem; font-size: 0.68rem; color: var(--text-dim); border: 1px solid #333;">🎲 Random</span> `;
+                lineupTags += `<span style="background: #f5f4ec; padding: 0.15rem 0.4rem; font-size: 0.68rem; color: var(--text-dim); border: 1px solid #c9c7ba;">🎲 Random</span> `;
             } else {
                 lineupTags += `<span style="background: rgba(0,223,129,0.1); padding: 0.15rem 0.4rem; font-size: 0.68rem; color: var(--accent); border: 1px solid var(--accent);">${p}</span> `;
             }
@@ -1174,7 +1197,7 @@ function renderMatchResults() {
                 <strong style="color: ${outcomeColor};">${outcomeText}</strong>
             </div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                <strong style="color: #fff; font-size: 0.95rem;">NOVAMATO vs ${r.opponent}</strong>
+                <strong style="color: #1a1a1a; font-size: 0.95rem;">NOVAMATO vs ${r.opponent}</strong>
                 <span style="font-family: var(--font-pixel); font-size: 1.6rem; color: ${outcomeColor};">${r.score}</span>
             </div>
             <div>${lineupTags}</div>
@@ -1195,12 +1218,12 @@ function renderCapsLeaderboard() {
     container.innerHTML = '';
     sortedPlayers.forEach((p, index) => {
         const item = document.createElement('div');
-        item.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--win-card-bg); border: 1px solid rgba(255,255,255,0.1); margin-bottom: 0.45rem;';
+        item.style.cssText = 'display: flex; align-items: center; justify-content: space-between; padding: 0.6rem 0.85rem; background: var(--win-card-bg); border: 1px solid #c9c7ba; margin-bottom: 0.45rem;';
 
         item.innerHTML = `
             <div style="display: flex; align-items: center; gap: 0.75rem;">
                 <span style="font-family: var(--font-mono); font-weight: 900; font-size: 0.8rem; color: var(--accent);">#${String(index + 1).padStart(2, '0')}</span>
-                <strong style="color: #fff; font-size: 0.9rem;">${p.name}</strong>
+                <strong style="color: #1a1a1a; font-size: 0.9rem;">${p.name}</strong>
             </div>
             <div style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent-bright); font-weight: 800;">${p.matches} JOGOS</div>
         `;
@@ -1614,25 +1637,25 @@ function renderAdminVaultBody() {
         // GESTÃO DE PARTIDAS & RESULTADOS
         let matchRows = '';
         MATCH_RESULTS.forEach((r, idx) => {
-            const outcomeColor = r.outcome === 'win' ? '#00df81' : (r.outcome === 'loss' ? '#ef4444' : '#94a3b8');
+            const outcomeColor = r.outcome === 'win' ? '#00753a' : (r.outcome === 'loss' ? '#c01818' : '#555555');
             const outcomeText = r.outcome === 'win' ? 'Vitória' : (r.outcome === 'loss' ? 'Derrota' : 'Empate');
             matchRows += `
-                <tr style="border-bottom: 1px solid #1e293b;">
-                    <td style="padding: 6px 8px; color: #fff;">${r.date || '-'}</td>
-                    <td style="padding: 6px 8px; font-weight: 700; color: #fff;">${r.opponent}</td>
-                    <td style="padding: 6px 8px; color: #94a3b8;">${r.map}</td>
+                <tr style="border-bottom: 1px solid #c9c7ba;">
+                    <td style="padding: 6px 8px; color: #1a1a1a;">${r.date || '-'}</td>
+                    <td style="padding: 6px 8px; font-weight: 700; color: #1a1a1a;">${r.opponent}</td>
+                    <td style="padding: 6px 8px; color: #555555;">${r.map}</td>
                     <td style="padding: 6px 8px; font-family: var(--font-pixel); font-size: 1.1rem; color: ${outcomeColor};">${r.score}</td>
                     <td style="padding: 6px 8px; color: ${outcomeColor}; font-weight: 700;">${outcomeText}</td>
                     <td style="padding: 6px 8px; text-align: right;">
-                        <button class="retro-btn" style="padding: 2px 6px; font-size: 0.7rem; color: #ef4444;" onclick="deleteMatchResult(${r.id || idx})">🗑️ Apagar</button>
+                        <button class="retro-btn" style="padding: 2px 6px; font-size: 0.7rem; color: #c01818;" onclick="deleteMatchResult(${r.id || idx})">🗑️ Apagar</button>
                     </td>
                 </tr>
             `;
         });
 
         tabContentHtml = `
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15); margin-bottom: 1.25rem;">
-                <strong style="color: #00df81; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">➕ Registar Nova Partida Oficial</strong>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba; margin-bottom: 1.25rem;">
+                <strong style="color: #00753a; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">➕ Registar Nova Partida Oficial</strong>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                     <div>
                         <label style="font-size: 0.72rem; color: var(--text-dim); display: block; margin-bottom: 0.2rem;">Adversário:</label>
@@ -1670,15 +1693,15 @@ function renderAdminVaultBody() {
                 <button class="retro-btn retro-btn-accent" onclick="submitMatchResult()" style="width: 100%; padding: 6px;">Publicar Resultado e Atualizar Cotações →</button>
             </div>
 
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15);">
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                    <strong style="color: #fff; font-size: 0.95rem;">📜 Histórico de Partidas Gravadas (${MATCH_RESULTS.length})</strong>
-                    <button class="retro-btn" style="font-size: 0.72rem; color: #ef4444;" onclick="resetMatchResults()">Repor Partidas Padrão</button>
+                    <strong style="color: #1a1a1a; font-size: 0.95rem;">📜 Histórico de Partidas Gravadas (${MATCH_RESULTS.length})</strong>
+                    <button class="retro-btn" style="font-size: 0.72rem; color: #c01818;" onclick="resetMatchResults()">Repor Partidas Padrão</button>
                 </div>
-                <div style="background: #000; border: 1px solid #334155; max-height: 240px; overflow-y: auto;">
+                <div style="background: #f5f4ec; border: 1px solid #c9c7ba; max-height: 240px; overflow-y: auto;">
                     <table style="width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.78rem;">
                         <thead>
-                            <tr style="background: #1e293b; color: #94a3b8; text-align: left;">
+                            <tr style="background: #dfe8f6; color: #555555; text-align: left;">
                                 <th style="padding: 6px 8px;">Data</th>
                                 <th style="padding: 6px 8px;">Adversário</th>
                                 <th style="padding: 6px 8px;">Mapa</th>
@@ -1688,7 +1711,7 @@ function renderAdminVaultBody() {
                             </tr>
                         </thead>
                         <tbody>
-                            ${matchRows || '<tr><td colspan="6" style="padding: 12px; text-align: center; color: #64748b;">Nenhuma partida registada.</td></tr>'}
+                            ${matchRows || '<tr><td colspan="6" style="padding: 12px; text-align: center; color: #5f6368;">Nenhuma partida registada.</td></tr>'}
                         </tbody>
                     </table>
                 </div>
@@ -1708,12 +1731,12 @@ function renderAdminVaultBody() {
         });
 
         tabContentHtml = `
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15);">
-                <strong style="color: #00df81; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">🎬 Escolher Vídeo de Destaque / Highlight</strong>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 1rem;">Seleciona um ficheiro de vídeo existente ou insere um link direto (MP4/URL) para ser reproduzido na aplicação de Melhores Jogadas.</p>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba;">
+                <strong style="color: #00753a; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">🎬 Escolher Vídeo de Destaque / Highlight</strong>
+                <p style="font-size: 0.75rem; color: #555555; margin-bottom: 1rem;">Seleciona um ficheiro de vídeo existente ou insere um link direto (MP4/URL) para ser reproduzido na aplicação de Melhores Jogadas.</p>
                 
                 <div style="margin-bottom: 0.85rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Escolher da lista de vídeos:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.35rem;">Escolher da lista de vídeos:</label>
                     <select id="adminVideoSelect" class="retro-select" style="width: 100%;" onchange="previewSelectedVideo(this.value)">
                         ${videoOptionsHtml}
                         <option value="custom">-- Inserir URL / Caminho Personalizado --</option>
@@ -1721,16 +1744,16 @@ function renderAdminVaultBody() {
                 </div>
 
                 <div style="margin-bottom: 0.85rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Caminho MP4 ou link do YouTube:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.35rem;">Caminho MP4 ou link do YouTube:</label>
                     <input type="text" id="adminVideoSrcInput" class="retro-input" style="width: 100%;" value="${HIGHLIGHT_VIDEO.src}">
                 </div>
 
                 <div style="margin-bottom: 1rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Título do Highlight:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.35rem;">Título do Highlight:</label>
                     <input type="text" id="adminVideoTitleInput" class="retro-input" style="width: 100%; margin-bottom: 0.5rem;" value="${HIGHLIGHT_VIDEO.title}">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Descrição:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.35rem;">Descrição:</label>
                     <input type="text" id="adminVideoSubtitleInput" class="retro-input" style="width: 100%;" value="${HIGHLIGHT_VIDEO.subtitle}">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin: 0.5rem 0 0.35rem;">Imagem de capa (opcional):</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin: 0.5rem 0 0.35rem;">Imagem de capa (opcional):</label>
                     <input type="text" id="adminVideoThumbInput" class="retro-input" style="width: 100%;" placeholder="imagens/hero-bg.jpg" value="">
                 </div>
 
@@ -1760,43 +1783,43 @@ function renderAdminVaultBody() {
                 <td style="padding: 7px 8px;">${escapeYtHtml(event.title)}</td>
                 <td style="padding: 7px 8px; text-align: right;">
                     <button class="retro-btn" style="padding: 3px 7px;" onclick="loadEventFromLibrary(${index})">Ativar</button>
-                    <button class="retro-btn" style="padding: 3px 7px; color: #ef4444;" onclick="removeEventFromLibrary(${index})">Remover</button>
+                    <button class="retro-btn" style="padding: 3px 7px; color: #c01818;" onclick="removeEventFromLibrary(${index})">Remover</button>
                 </td>
             </tr>
         `).join('');
 
         tabContentHtml = `
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15);">
-                <strong style="color: #00df81; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">⏱️ Ajustar Próximo Confronto Competitivo & Contagem</strong>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 1rem;">Ao guardar, é emitido um popup de aviso sonoro e a contagem no topo ao lado de VNDL atualiza-se de imediato.</p>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba;">
+                <strong style="color: #00753a; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">⏱️ Ajustar Próximo Confronto Competitivo & Contagem</strong>
+                <p style="font-size: 0.75rem; color: #555555; margin-bottom: 1rem;">Ao guardar, é emitido um popup de aviso sonoro e a contagem no topo ao lado de VNDL atualiza-se de imediato.</p>
                 
                 <div style="margin-bottom: 0.75rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.25rem;">Título da Partida / Scrim:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.25rem;">Título da Partida / Scrim:</label>
                     <input type="text" id="adminEventTitle" class="retro-input" style="width: 100%;" value="${COMPETITIVE_EVENT.title}">
                 </div>
 
                 <div style="margin-bottom: 1rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.25rem;">Data e Hora de Início:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.25rem;">Data e Hora de Início:</label>
                     <input type="datetime-local" id="adminEventDateInput" class="retro-input" style="width: 100%;" value="${COMPETITIVE_EVENT.targetDate}">
                 </div>
 
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <button class="retro-btn retro-btn-accent" onclick="saveAdminEvent()" style="flex: 2; padding: 6px;">Publicar Evento (Popup & Timer) 🚨</button>
-                    <button class="retro-btn" onclick="clearEventCheckins()" style="flex: 1; padding: 6px; color: #ef4444;">Limpar Presenças</button>
+                    <button class="retro-btn" onclick="clearEventCheckins()" style="flex: 1; padding: 6px; color: #c01818;">Limpar Presenças</button>
                 </div>
             </div>
 
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15); margin-top: 0.85rem;">
-                <strong style="color: #fff; display: block; margin-bottom: 0.75rem;">📅 Biblioteca de Eventos (${EVENT_LIBRARY.length})</strong>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba; margin-top: 0.85rem;">
+                <strong style="color: #1a1a1a; display: block; margin-bottom: 0.75rem;">📅 Biblioteca de Eventos (${EVENT_LIBRARY.length})</strong>
                 ${eventOptions ? `
                     <div style="display: flex; gap: 8px; margin-bottom: 0.75rem;">
                         <select id="adminEventLibrarySelect" class="retro-select" style="flex: 1;">${eventOptions}</select>
                         <button class="retro-btn" onclick="loadEventFromLibrary(document.getElementById('adminEventLibrarySelect').value)">Ativar Evento</button>
                     </div>
                 ` : ''}
-                <div style="background: #000; border: 1px solid #334155; max-height: 180px; overflow-y: auto; margin-bottom: 0.75rem;">
+                <div style="background: #f5f4ec; border: 1px solid #c9c7ba; max-height: 180px; overflow-y: auto; margin-bottom: 0.75rem;">
                     <table style="width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.78rem;">
-                        <tbody>${eventRows || '<tr><td style="padding: 12px; text-align: center; color: #64748b;">Nenhum evento guardado.</td></tr>'}</tbody>
+                        <tbody>${eventRows || '<tr><td style="padding: 12px; text-align: center; color: #5f6368;">Nenhum evento guardado.</td></tr>'}</tbody>
                     </table>
                 </div>
                 <div style="display: flex; gap: 8px;">
@@ -1813,18 +1836,18 @@ function renderAdminVaultBody() {
             <tr>
                 <td style="padding:7px 8px; color:${item.color || '#00df81'};">●</td>
                 <td style="padding:7px 8px;">
-                    <strong style="color:#fff;">${escapeYtHtml(item.title)}</strong>
-                    <div style="color:#94a3b8; margin-top:2px;">${escapeYtHtml(item.date || '')}</div>
+                    <strong style="color:#1a1a1a;">${escapeYtHtml(item.title)}</strong>
+                    <div style="color:#555555; margin-top:2px;">${escapeYtHtml(item.date || '')}</div>
                 </td>
                 <td style="padding:7px 8px; text-align:right;">
-                    <button class="retro-btn" style="padding:3px 7px; color:#ef4444;" onclick="removeAdminNews(${index})">Remover</button>
+                    <button class="retro-btn" style="padding:3px 7px; color:#c01818;" onclick="removeAdminNews(${index})">Remover</button>
                 </td>
             </tr>
         `).join('');
 
         tabContentHtml = `
-            <div style="background: var(--win-card-bg); padding:1.25rem; border:1px solid rgba(255,255,255,0.15);">
-                <strong style="color:#00df81; display:block; margin-bottom:0.75rem;">📰 Publicar Novidade</strong>
+            <div style="background: var(--win-card-bg); padding:1.25rem; border:1px solid #c9c7ba;">
+                <strong style="color:#00753a; display:block; margin-bottom:0.75rem;">📰 Publicar Novidade</strong>
                 <div style="display:grid; grid-template-columns:1fr 150px 130px; gap:8px; margin-bottom:8px;">
                     <input type="text" id="adminNewsTitle" class="retro-input" placeholder="Título da novidade">
                     <input type="date" id="adminNewsDate" class="retro-input" value="${new Date().toISOString().slice(0,10)}">
@@ -1842,21 +1865,21 @@ function renderAdminVaultBody() {
                         <input type="file" id="adminNewsImageFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="previewUploadedNewsImage(event)" style="display:none;">
                     </label>
                     <div style="flex:1;">
-                        <label style="display:block;font-size:0.72rem;color:#94a3b8;margin-bottom:4px;">Imagem válida até:</label>
+                        <label style="display:block;font-size:0.72rem;color:#555555;margin-bottom:4px;">Imagem válida até:</label>
                         <input type="datetime-local" id="adminNewsImageExpires" class="retro-input" style="width:100%;" value="${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0,16)}">
                     </div>
                     <button type="button" class="retro-btn" onclick="clearUploadedNewsImage()">Remover</button>
                 </div>
-                <img id="adminNewsImagePreview" style="display:none;width:100%;height:auto;max-height:none;object-fit:contain;background:#090d12;border:1px solid #334155;margin-bottom:8px;" alt="Pré-visualização da imagem">
+                <img id="adminNewsImagePreview" style="display:none;width:100%;height:auto;max-height:none;object-fit:contain;background:#f5f4ec;border:1px solid #c9c7ba;margin-bottom:8px;" alt="Pré-visualização da imagem">
                 <textarea id="adminNewsText" class="retro-input" rows="4" style="width:100%; resize:vertical; margin-bottom:8px;" placeholder="Escreve a novidade..."></textarea>
                 <button class="retro-btn retro-btn-accent" onclick="addAdminNews()" style="width:100%; padding:7px;">Publicar no Mural Novidades ＋</button>
             </div>
 
-            <div style="background:var(--win-card-bg); padding:1.25rem; border:1px solid rgba(255,255,255,0.15); margin-top:0.85rem;">
-                <strong style="color:#fff; display:block; margin-bottom:0.75rem;">📜 Novidades Guardadas (${NEWS_LIBRARY.length})</strong>
-                <div style="background:#000; border:1px solid #334155; max-height:220px; overflow-y:auto; margin-bottom:0.75rem;">
+            <div style="background:var(--win-card-bg); padding:1.25rem; border:1px solid #c9c7ba; margin-top:0.85rem;">
+                <strong style="color:#1a1a1a; display:block; margin-bottom:0.75rem;">📜 Novidades Guardadas (${NEWS_LIBRARY.length})</strong>
+                <div style="background:#f5f4ec; border:1px solid #c9c7ba; max-height:220px; overflow-y:auto; margin-bottom:0.75rem;">
                     <table style="width:100%; border-collapse:collapse; font-family:var(--font-mono); font-size:0.78rem;">
-                        <tbody>${newsRows || '<tr><td style="padding:12px; text-align:center; color:#64748b;">Nenhuma novidade publicada.</td></tr>'}</tbody>
+                        <tbody>${newsRows || '<tr><td style="padding:12px; text-align:center; color:#5f6368;">Nenhuma novidade publicada.</td></tr>'}</tbody>
                     </table>
                 </div>
                 <div style="display:flex; gap:8px;">
@@ -1874,24 +1897,24 @@ function renderAdminVaultBody() {
         ).join('');
 
         tabContentHtml = `
-            <div style="background:var(--win-card-bg); padding:1.25rem; border:1px solid rgba(255,255,255,0.15);">
-                <strong style="color:#f97316; display:block; margin-bottom:0.75rem;">🤖 Publicar Nova Edição do Bot</strong>
+            <div style="background:var(--win-card-bg); padding:1.25rem; border:1px solid #c9c7ba;">
+                <strong style="color:#b03a06; display:block; margin-bottom:0.75rem;">🤖 Publicar Nova Edição do Bot</strong>
                 <div style="display:grid; grid-template-columns:1fr 1fr 120px; gap:8px; margin-bottom:8px;">
                     <div>
-                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Nome da edição:</label>
+                        <label style="font-size:0.72rem;color:#555555;display:block;margin-bottom:4px;">Nome da edição:</label>
                         <input type="text" id="adminBotEdition" class="retro-input" style="width:100%;" value="Edição #${BOT_HALL.editions.length + 1}">
                     </div>
                     <div>
-                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Vencedor / Bot:</label>
+                        <label style="font-size:0.72rem;color:#555555;display:block;margin-bottom:4px;">Vencedor / Bot:</label>
                         <select id="adminBotWinner" class="retro-select" style="width:100%;">${playerOptions}</select>
                     </div>
                     <div>
-                        <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Data da edição:</label>
+                        <label style="font-size:0.72rem;color:#555555;display:block;margin-bottom:4px;">Data da edição:</label>
                         <input type="date" id="adminBotDate" class="retro-input" style="width:100%;" value="">
                     </div>
                 </div>
                 <div style="margin-bottom:10px;">
-                    <label style="font-size:0.72rem;color:#94a3b8;display:block;margin-bottom:4px;">Bot atual:</label>
+                    <label style="font-size:0.72rem;color:#555555;display:block;margin-bottom:4px;">Bot atual:</label>
                     <select id="adminBotCurrent" class="retro-select" style="width:100%;">
                         ${ROSTER_DATA.cs2.map(player => `<option value="${escapeYtHtml(player.name)}" ${player.name === BOT_HALL.currentBot ? 'selected' : ''}>${escapeYtHtml(player.name)}</option>`).join('')}
                     </select>
@@ -1911,11 +1934,11 @@ function renderAdminVaultBody() {
         });
 
         tabContentHtml = `
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15);">
-                <strong style="color: #00df81; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">⭐ Configurar Atleta Destaque (MVP Spotlight)</strong>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba;">
+                <strong style="color: #00753a; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">⭐ Configurar Atleta Destaque (MVP Spotlight)</strong>
                 
                 <div style="margin-bottom: 0.75rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.25rem;">Escolher Atleta:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.25rem;">Escolher Atleta:</label>
                     <select id="adminMvpSelect" class="retro-select" style="width: 100%;" onchange="autoFillMvpData(this.value)">
                         ${athleteOpts}
                     </select>
@@ -1923,17 +1946,17 @@ function renderAdminVaultBody() {
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 0.75rem;">
                     <div>
-                        <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.2rem;">Rating Leetify:</label>
+                        <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.2rem;">Rating Leetify:</label>
                         <input type="text" id="adminMvpRating" class="retro-input" style="width: 100%;" value="${CS2_TOP_PLAYER.rating}">
                     </div>
                     <div>
-                        <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.2rem;">K/D Ratio:</label>
+                        <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.2rem;">K/D Ratio:</label>
                         <input type="text" id="adminMvpKd" class="retro-input" style="width: 100%;" value="${CS2_TOP_PLAYER.kd}">
                     </div>
                 </div>
 
                 <div style="margin-bottom: 1rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.2rem;">Título / Badge de Destaque:</label>
+                    <label style="font-size: 0.75rem; color: #333333; display: block; margin-bottom: 0.2rem;">Título / Badge de Destaque:</label>
                     <input type="text" id="adminMvpBadge" class="retro-input" style="width: 100%;" value="${CS2_TOP_PLAYER.badge}">
                 </div>
 
@@ -1943,18 +1966,18 @@ function renderAdminVaultBody() {
     } else if (currentAdminTab === 'market') {
         // GESTÃO DA BOLSA & FACEIT
         tabContentHtml = `
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15); margin-bottom: 1.25rem;">
-                <strong style="color: #00df81; display: block; margin-bottom: 0.5rem; font-size: 0.95rem;">⚡ Faceit Live Feed & Cotações Automáticas</strong>
-                <p style="font-size: 0.75rem; color: #94a3b8; margin-bottom: 0.75rem;">O sistema sincroniza automaticamente o Elo e as cotações das ações dos 12 atletas em segundo plano.</p>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba; margin-bottom: 1.25rem;">
+                <strong style="color: #00753a; display: block; margin-bottom: 0.5rem; font-size: 0.95rem;">⚡ Faceit Live Feed & Cotações Automáticas</strong>
+                <p style="font-size: 0.75rem; color: #555555; margin-bottom: 0.75rem;">O sistema sincroniza automaticamente o Elo e as cotações das ações dos 12 atletas em segundo plano.</p>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                    <button class="retro-btn" onclick="simulateMarketShift(0.15)" style="flex: 1; font-size: 0.75rem; color: #00df81;">📈 Simular Alta (+15%)</button>
-                    <button class="retro-btn" onclick="simulateMarketShift(-0.10)" style="flex: 1; font-size: 0.75rem; color: #ef4444;">📉 Simular Queda (-10%)</button>
-                    <button class="retro-btn" onclick="syncFaceitData(true)" style="flex: 1; font-size: 0.75rem; color: #00f0ff;">🔄 Forçar Sync Faceit</button>
+                    <button class="retro-btn" onclick="simulateMarketShift(0.15)" style="flex: 1; font-size: 0.75rem; color: #00753a;">📈 Simular Alta (+15%)</button>
+                    <button class="retro-btn" onclick="simulateMarketShift(-0.10)" style="flex: 1; font-size: 0.75rem; color: #c01818;">📉 Simular Queda (-10%)</button>
+                    <button class="retro-btn" onclick="syncFaceitData(true)" style="flex: 1; font-size: 0.75rem; color: #0b4fb3;">🔄 Forçar Sync Faceit</button>
                 </div>
             </div>
 
-            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15);">
-                <strong style="color: #fff; display: block; margin-bottom: 0.5rem;">🔑 Chave API Faceit (Opcional)</strong>
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid #c9c7ba;">
+                <strong style="color: #1a1a1a; display: block; margin-bottom: 0.5rem;">🔑 Chave API Faceit (Opcional)</strong>
                 <div style="display: flex; gap: 6px;">
                     <input type="text" id="faceitApiKeyInput" class="retro-input" style="flex: 1;" placeholder="Bearer Key da Faceit..." value="${savedFaceitKey}">
                     <button class="retro-btn" onclick="saveFaceitKey()">Guardar Chave</button>
@@ -1964,7 +1987,7 @@ function renderAdminVaultBody() {
     }
 
     container.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; border-bottom: 1px solid #c9c7ba; padding-bottom: 0.5rem;">
             <div style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-weight: 900; letter-spacing: 1px;">
                 [ PAINEL DE CONTROLO NOVAMATO // COCKPIT ADMINISTRATIVO ]
             </div>
@@ -2302,33 +2325,33 @@ function showEventCreatedPopup(eventData, isNew = true) {
                 <button class="win-btn close-btn" onclick="closeEventPopup()" style="min-width: 18px; height: 18px; padding: 0 4px; font-weight: 900; font-size: 0.75rem;">✕</button>
             </div>
             <div class="event-popup-body">
-                <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid #1e293b;">
-                    <img src="icons/checkin.svg" class="pixel-icon" style="width: 46px; height: 46px; flex-shrink: 0; background: #000; border: 2px solid #00df81; padding: 4px;">
+                <div style="display: flex; align-items: flex-start; gap: 12px; margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid #c9c7ba;">
+                    <img src="icons/checkin.svg" class="pixel-icon" style="width: 46px; height: 46px; flex-shrink: 0; background: #f5f4ec; border: 2px solid #00df81; padding: 4px;">
                     <div style="flex: 1;">
-                        <div style="font-family: var(--font-mono); font-size: 0.68rem; color: #00df81; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">
+                        <div style="font-family: var(--font-mono); font-size: 0.68rem; color: #00753a; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;">
                             [ SISTEMA DE CONVOCAÇÃO OFICIAL ]
                         </div>
-                        <h3 style="margin: 3px 0 6px 0; color: #ffffff; font-size: 1.05rem; font-weight: 900; line-height: 1.3;">
+                        <h3 style="margin: 3px 0 6px 0; color: #1a1a1a; font-size: 1.05rem; font-weight: 900; line-height: 1.3;">
                             ${eventData.title}
                         </h3>
-                        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 223, 129, 0.12); border: 1px solid #00df81; padding: 2px 8px; border-radius: 2px; color: #00df81; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 800;">
+                        <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(0, 223, 129, 0.12); border: 1px solid #00df81; padding: 2px 8px; border-radius: 2px; color: #00753a; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 800;">
                             <span>📅 ${formattedDate}</span>
                         </div>
                     </div>
                 </div>
 
-                <div style="background: rgba(0, 0, 0, 0.6); border: 1px solid #334155; padding: 0.75rem; margin-bottom: 1.15rem; font-size: 0.8rem; line-height: 1.5; color: #cbd5e1;">
+                <div style="background: #f5f4ec; border: 1px solid #c9c7ba; padding: 0.75rem; margin-bottom: 1.15rem; font-size: 0.8rem; line-height: 1.5; color: #333333;">
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
-                        <span style="color: #94a3b8;">Formato:</span>
-                        <strong style="color: #fff;">5v5 Scrim / Competitivo Oficial</strong>
+                        <span style="color: #555555;">Formato:</span>
+                        <strong style="color: #1a1a1a;">5v5 Scrim / Competitivo Oficial</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
-                        <span style="color: #94a3b8;">Vagas de Titular:</span>
-                        <strong style="color: #00df81;">${checkedCount} / ${slots} Confirmados</strong>
+                        <span style="color: #555555;">Vagas de Titular:</span>
+                        <strong style="color: #00753a;">${checkedCount} / ${slots} Confirmados</strong>
                     </div>
                     <div style="display: flex; justify-content: space-between;">
-                        <span style="color: #94a3b8;">Canal de Voz:</span>
-                        <strong style="color: #60a5fa;">Discord #treinos-cs2</strong>
+                        <span style="color: #555555;">Canal de Voz:</span>
+                        <strong style="color: #0b4fb3;">Discord #treinos-cs2</strong>
                     </div>
                 </div>
 
@@ -2370,6 +2393,10 @@ function saveAdminEvent() {
     const dateInput = document.getElementById('adminEventDateInput');
 
     if (!titleInput || !dateInput) return;
+    if (!dateInput.value) {
+        showToast('⚠️ Escolhe a data e hora do evento.');
+        return;
+    }
 
     COMPETITIVE_EVENT.title = titleInput.value.trim() || 'CS2 5V5 COMPETITIVE SCRIM';
     COMPETITIVE_EVENT.targetDate = dateInput.value;

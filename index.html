@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <title>Novamato 95 — Sistema Operativo e Centro de Jogos</title>
     <link rel="icon" type="image/png" href="imagens/favicon.png?v=20260909b">
-    <link rel="stylesheet" href="styles.css?v=20261218_eventlink">
+    <link rel="stylesheet" href="styles.css?v=20261218_xp">
 </head>
 <body>
 
@@ -75,6 +75,11 @@
         <div class="desktop-icon" ondblclick="openWindow('winNews')" onclick="selectIcon(this)">
             <div class="icon-graphic-box"><img src="icons/news.svg" class="pixel-icon" alt="Novidades"></div>
             <div class="icon-label">Novidades_Novamato.txt</div>
+        </div>
+
+        <div class="desktop-icon" ondblclick="openWindow('winTournament')" onclick="selectIcon(this)">
+            <div class="icon-graphic-box"><img src="icons/torneio.svg" class="pixel-icon" alt="Torneios"></div>
+            <div class="icon-label">Torneios_1v1.exe</div>
         </div>
 
         <div class="desktop-icon" ondblclick="openWindow('winBot')" onclick="selectIcon(this)">
@@ -165,10 +170,10 @@
             </div>
         </div>
         <div class="win95-body" style="padding: 1rem;">
-            <div style="background: rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.15); border-radius: var(--radius-sm); padding: 1.25rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div style="background: #f5f4ec; border: 1px solid #c9c7ba; border-radius: var(--radius-sm); padding: 1.25rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
                 <div>
                     <div style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-dim); margin-bottom: 0.25rem;">ENDEREÇO IP DO SERVIDOR:</div>
-                    <div style="font-family: var(--font-pixel); font-size: 2.4rem; color: #00df81; letter-spacing: 1px;">45.129.181.55:25565</div>
+                    <div style="font-family: var(--font-pixel); font-size: 2.4rem; color: #00753a; letter-spacing: 1px;">45.129.181.55:25565</div>
                 </div>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <button class="retro-btn retro-btn-accent" onclick="copyText('45.129.181.55:25565', 'IP do Servidor copiado com sucesso!')">📋 Copiar IP</button>
@@ -176,9 +181,9 @@
                 </div>
             </div>
 
-            <div style="border: 2px dashed #808080; background: rgba(0,0,0,0.5); padding: 3rem 1rem; text-align: center; border-radius: var(--radius-sm);">
+            <div style="border: 2px dashed #808080; background: #f5f4ec; padding: 3rem 1rem; text-align: center; border-radius: var(--radius-sm);">
                 <div style="font-family: var(--font-mono); font-size: 1rem; color: var(--accent-bright); margin-bottom: 1rem;">[ VISUALIZADOR DE MUNDO 3D — BLUEMAP AO VIVO ]</div>
-                <p style="color: #cbd5e1; font-size: 0.85rem; margin-bottom: 1.5rem;">Clica no botão abaixo para abrires o mapa completo num novo separador.</p>
+                <p style="color: #333333; font-size: 0.85rem; margin-bottom: 1.5rem;">Clica no botão abaixo para abrires o mapa completo num novo separador.</p>
                 <a href="http://45.129.181.55:8100/" target="_blank" class="retro-btn retro-btn-accent" style="font-size: 1.1rem; padding: 0.75rem 2rem;">🌐 ABRIR BLUEMAP AQUI ↗</a>
             </div>
         </div>
@@ -264,6 +269,22 @@
         <div class="win95-body" id="botHall"></div>
     </div>
 
+    <!-- Torneios 1v1 -->
+    <div class="win95-window" id="winTournament" style="top: 60px; left: 230px; width: 860px; max-width: 95vw;">
+        <div class="win95-titlebar" onmousedown="startDragWindow(event, 'winTournament')">
+            <div class="titlebar-left">
+                <img src="icons/torneio.svg" class="titlebar-icon" alt="Torneios">
+                <span>Torneios_1v1.exe — Sorteio e Eliminatórias</span>
+            </div>
+            <div class="titlebar-controls" onmousedown="event.stopPropagation()">
+                <button class="win-btn" onclick="minimizeWindow('winTournament')">_</button>
+                <button class="win-btn" onclick="maximizeWindow('winTournament')">□</button>
+                <button class="win-btn close-btn" onclick="closeWindow('winTournament')">✕</button>
+            </div>
+        </div>
+        <div class="win95-body" id="tournamentBody"></div>
+    </div>
+
     <!-- Próximo evento e confirmação de presenças -->
     <div class="win95-window" id="winCheckin" style="top: 100px; left: 300px; width: 720px; max-width: 95vw;">
         <div class="win95-titlebar" onmousedown="startDragWindow(event, 'winCheckin')">
@@ -346,6 +367,11 @@
                     <div class="start-app-text">Novidades da Novamato</div>
                 </div>
 
+                <div class="start-app-item" onclick="openWindow('winTournament'); toggleStartMenu();">
+                    <img src="icons/torneio.svg" class="start-app-icon-img" alt="Torneios">
+                    <div class="start-app-text">Torneios 1v1</div>
+                </div>
+
                 <div class="start-app-item" onclick="openWindow('winBot'); toggleStartMenu();">
                     <img src="icons/bot.svg" class="start-app-icon-img" alt="Bot">
                     <div class="start-app-text">Hall do Bot</div>
@@ -366,7 +392,7 @@
     <!-- 🏴 TOP-RIGHT HEADER SUITE: LIVE EVENT NOTICE + VNDL BRAND -->
     <div class="top-header-suite">
         <!-- 🚨 LIVE EVENT COUNTDOWN BADGE (BESIDE VNDL) -->
-        <div id="liveEventBanner" class="retro-event-banner" title="Próximo Confronto" role="button" tabindex="0" onclick="openEventFromBanner()" onkeydown="if(event.key==='Enter'||event.key===' ')openEventFromBanner()">
+        <div id="liveEventBanner" hidden class="retro-event-banner" title="Próximo Confronto" role="button" tabindex="0" onclick="openEventFromBanner()" onkeydown="if(event.key==='Enter'||event.key===' ')openEventFromBanner()">
             <div class="event-banner-pulse"></div>
             <div class="event-banner-content">
                 <div class="event-banner-top-row">
@@ -403,6 +429,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=20261218_eventlink"></script>
+    <script src="script.js?v=20261218_xp"></script>
+    <script src="torneio.js?v=20261218_xp"></script>
 </body>
 </html>
