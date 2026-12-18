@@ -82,6 +82,8 @@ let COMPETITIVE_EVENT = {
     ]
 };
 
+let EVENT_LIBRARY = [];
+
 // 6. FUTURAS PARTIDAS & JOGOS
 let UPCOMING_MATCHES = [
     { id: 1, game: 'Counter-Strike 2', opponent: 'Randoms (Premier 5v5)', date: '29 Ago · 21:00', type: 'Premier 5v5', status: 'Confirmado' },
@@ -107,6 +109,9 @@ try {
 
     const sMatches = localStorage.getItem('novamato_custom_matches');
     if (sMatches) UPCOMING_MATCHES = JSON.parse(sMatches);
+
+    const sEvents = localStorage.getItem('novamato_event_library');
+    if (sEvents) EVENT_LIBRARY = JSON.parse(sEvents);
 } catch (e) {}
 
 // ====================================================================
@@ -739,6 +744,100 @@ function updateCountdown() {
     }
 }
 
+async function loadStaticEvents() {
+    try {
+        const response = await fetch('events.json', { cache: 'no-store' });
+        if (!response.ok) return;
+        const events = await response.json();
+        if (!Array.isArray(events)) return;
+
+        EVENT_LIBRARY = events;
+        const upcoming = events
+            .filter(event => event?.targetDate && new Date(event.targetDate).getTime() > Date.now())
+            .sort((a, b) => new Date(a.targetDate).getTime() - new Date(b.targetDate).getTime());
+
+        if (upcoming.length) {
+            COMPETITIVE_EVENT = {
+                ...COMPETITIVE_EVENT,
+                ...upcoming[0],
+                checkedInPlayers: upcoming[0].checkedInPlayers || []
+            };
+            renderAttendanceHub();
+            updateCountdown();
+        }
+    } catch (e) {}
+}
+
+function upsertEventInLibrary(event) {
+    const cleanEvent = {
+        title: event.title,
+        dateText: event.dateText || '',
+        targetDate: event.targetDate,
+        maxSlots: event.maxSlots || 5,
+        checkedInPlayers: event.checkedInPlayers || []
+    };
+    const existingIndex = EVENT_LIBRARY.findIndex(item =>
+        item.title === cleanEvent.title ||
+        item.targetDate === cleanEvent.targetDate
+    );
+    if (existingIndex >= 0) EVENT_LIBRARY[existingIndex] = cleanEvent;
+    else EVENT_LIBRARY.push(cleanEvent);
+    localStorage.setItem('novamato_event_library', JSON.stringify(EVENT_LIBRARY));
+}
+
+function exportEventLibrary() {
+    const blob = new Blob([JSON.stringify(EVENT_LIBRARY, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'events.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('📦 Ficheiro events.json criado!');
+}
+
+function importEventLibrary(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const events = JSON.parse(reader.result);
+            if (!Array.isArray(events)) throw new Error('Formato inválido');
+            EVENT_LIBRARY = events.filter(item => item?.title && item?.targetDate);
+            localStorage.setItem('novamato_event_library', JSON.stringify(EVENT_LIBRARY));
+            loadEventFromLibrary(0);
+            renderAdminVaultBody();
+            showToast('📥 Eventos importados!');
+        } catch (e) {
+            showToast('⚠️ Ficheiro JSON de eventos inválido.');
+        }
+    };
+    reader.readAsText(file);
+}
+
+function loadEventFromLibrary(index) {
+    const event = EVENT_LIBRARY[Number(index)];
+    if (!event) return;
+    COMPETITIVE_EVENT = {
+        ...COMPETITIVE_EVENT,
+        ...event,
+        checkedInPlayers: event.checkedInPlayers || []
+    };
+    localStorage.setItem('novamato_custom_event', JSON.stringify(COMPETITIVE_EVENT));
+    renderAttendanceHub();
+    updateCountdown();
+    showToast(`⏱️ Evento ativo: ${event.title}`);
+}
+
+function removeEventFromLibrary(index) {
+    if (!confirm('Remover este evento da biblioteca?')) return;
+    EVENT_LIBRARY.splice(Number(index), 1);
+    localStorage.setItem('novamato_event_library', JSON.stringify(EVENT_LIBRARY));
+    renderAdminVaultBody();
+    showToast('Evento removido da biblioteca.');
+}
+
 // ====================================================================
 // 🏆 MATCH RESULTS & CAPS RECORD BREAKERS
 // ====================================================================
@@ -1350,6 +1449,20 @@ function renderAdminVaultBody() {
         `;
     } else if (currentAdminTab === 'event') {
         // GESTÃO DO PRÓXIMO CONFRONTO & TIMER
+        const eventOptions = EVENT_LIBRARY.map((event, index) =>
+            `<option value="${index}">${escapeYtHtml(event.title)} — ${escapeYtHtml(event.targetDate)}</option>`
+        ).join('');
+        const eventRows = EVENT_LIBRARY.map((event, index) => `
+            <tr>
+                <td style="padding: 7px 8px;">${escapeYtHtml(event.targetDate.replace('T', ' · '))}</td>
+                <td style="padding: 7px 8px;">${escapeYtHtml(event.title)}</td>
+                <td style="padding: 7px 8px; text-align: right;">
+                    <button class="retro-btn" style="padding: 3px 7px;" onclick="loadEventFromLibrary(${index})">Ativar</button>
+                    <button class="retro-btn" style="padding: 3px 7px; color: #ef4444;" onclick="removeEventFromLibrary(${index})">Remover</button>
+                </td>
+            </tr>
+        `).join('');
+
         tabContentHtml = `
             <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15);">
                 <strong style="color: #00df81; display: block; margin-bottom: 0.75rem; font-size: 0.95rem;">⏱️ Ajustar Próximo Confronto Competitivo & Contagem</strong>
@@ -1368,6 +1481,28 @@ function renderAdminVaultBody() {
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <button class="retro-btn retro-btn-accent" onclick="saveAdminEvent()" style="flex: 2; padding: 6px;">Publicar Evento (Popup & Timer) 🚨</button>
                     <button class="retro-btn" onclick="clearEventCheckins()" style="flex: 1; padding: 6px; color: #ef4444;">Limpar Presenças</button>
+                </div>
+            </div>
+
+            <div style="background: var(--win-card-bg); padding: 1.25rem; border: 1px solid rgba(255,255,255,0.15); margin-top: 0.85rem;">
+                <strong style="color: #fff; display: block; margin-bottom: 0.75rem;">📅 Biblioteca de Eventos (${EVENT_LIBRARY.length})</strong>
+                ${eventOptions ? `
+                    <div style="display: flex; gap: 8px; margin-bottom: 0.75rem;">
+                        <select id="adminEventLibrarySelect" class="retro-select" style="flex: 1;">${eventOptions}</select>
+                        <button class="retro-btn" onclick="loadEventFromLibrary(document.getElementById('adminEventLibrarySelect').value)">Ativar Evento</button>
+                    </div>
+                ` : ''}
+                <div style="background: #000; border: 1px solid #334155; max-height: 180px; overflow-y: auto; margin-bottom: 0.75rem;">
+                    <table style="width: 100%; border-collapse: collapse; font-family: var(--font-mono); font-size: 0.78rem;">
+                        <tbody>${eventRows || '<tr><td style="padding: 12px; text-align: center; color: #64748b;">Nenhum evento guardado.</td></tr>'}</tbody>
+                    </table>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="retro-btn" onclick="exportEventLibrary()" style="flex: 1;">📦 Exportar events.json</button>
+                    <label class="retro-btn" style="flex: 1; cursor: pointer;">
+                        📥 Importar events.json
+                        <input type="file" accept=".json,application/json" onchange="importEventLibrary(event)" style="display:none;">
+                    </label>
                 </div>
             </div>
         `;
@@ -1837,6 +1972,8 @@ function saveAdminEvent() {
     COMPETITIVE_EVENT.lastUpdated = Date.now();
 
     localStorage.setItem('novamato_custom_event', JSON.stringify(COMPETITIVE_EVENT));
+    upsertEventInLibrary(COMPETITIVE_EVENT);
+    renderAdminVaultBody();
     renderAttendanceHub();
 
     // 📢 Disparar o popup do evento
@@ -2580,6 +2717,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderClashGrid();
     renderHighlightVideo();
     loadStaticVideoLibrary();
+    loadStaticEvents();
     renderAdminVaultBody();
     renderTradingDesk();
 
