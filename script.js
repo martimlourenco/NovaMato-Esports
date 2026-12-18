@@ -893,7 +893,7 @@ function renderNewsFeed() {
 
     container.innerHTML = sortedNews.length ? sortedNews.map(item => `
         <article style="background: #111827; border: 1px solid rgba(148,163,184,0.22); border-left: 4px solid ${item.color || '#00df81'}; padding: 1rem; margin-bottom: 0.75rem;">
-            ${item.image && (!item.imageExpiresAt || new Date(item.imageExpiresAt).getTime() > now) ? `<img src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}" style="width:100%; height:auto; max-height:none; object-fit:contain; display:block; margin-bottom:0.75rem; border:1px solid rgba(148,163,184,0.24); background:#090d12;">` : ''}
+            ${item.image && (!item.imageExpiresAt || new Date(item.imageExpiresAt).getTime() > now) ? `<img class="news-feed-image" src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}">` : ''}
             <div style="display:flex; justify-content:space-between; gap:1rem; margin-bottom:0.45rem;">
                 <strong style="color:#fff; font-family:var(--font-heading); font-size:1rem;">${escapeYtHtml(item.title)}</strong>
                 <span style="color:#94a3b8; font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap;">${escapeYtHtml(item.date || '')}</span>

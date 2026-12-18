@@ -1262,6 +1262,17 @@ body::after {
         #050709;
 }
 
+.news-feed-image {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    object-fit: contain !important;
+    display: block;
+    margin-bottom: 0.75rem;
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    background: #090d12;
+}
+
 @media (max-width: 900px) {
     #desktop {
         grid-template-columns: repeat(2, 94px);
