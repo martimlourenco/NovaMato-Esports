@@ -893,7 +893,7 @@ function renderNewsFeed() {
 
     container.innerHTML = sortedNews.length ? sortedNews.map(item => `
         <article style="background: #111827; border: 1px solid rgba(148,163,184,0.22); border-left: 4px solid ${item.color || '#00df81'}; padding: 1rem; margin-bottom: 0.75rem;">
-            ${item.image && (!item.imageExpiresAt || new Date(item.imageExpiresAt).getTime() > now) ? `<img src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}" style="width:100%; max-height:360px; object-fit:cover; display:block; margin-bottom:0.75rem; border:1px solid rgba(148,163,184,0.24);">` : ''}
+            ${item.image && (!item.imageExpiresAt || new Date(item.imageExpiresAt).getTime() > now) ? `<img src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}" style="width:100%; height:auto; max-height:none; object-fit:contain; display:block; margin-bottom:0.75rem; border:1px solid rgba(148,163,184,0.24); background:#090d12;">` : ''}
             <div style="display:flex; justify-content:space-between; gap:1rem; margin-bottom:0.45rem;">
                 <strong style="color:#fff; font-family:var(--font-heading); font-size:1rem;">${escapeYtHtml(item.title)}</strong>
                 <span style="color:#94a3b8; font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap;">${escapeYtHtml(item.date || '')}</span>
@@ -1847,7 +1847,7 @@ function renderAdminVaultBody() {
                     </div>
                     <button type="button" class="retro-btn" onclick="clearUploadedNewsImage()">Remover</button>
                 </div>
-                <img id="adminNewsImagePreview" style="display:none;width:100%;max-height:220px;object-fit:cover;border:1px solid #334155;margin-bottom:8px;" alt="Pré-visualização da imagem">
+                <img id="adminNewsImagePreview" style="display:none;width:100%;height:auto;max-height:none;object-fit:contain;background:#090d12;border:1px solid #334155;margin-bottom:8px;" alt="Pré-visualização da imagem">
                 <textarea id="adminNewsText" class="retro-input" rows="4" style="width:100%; resize:vertical; margin-bottom:8px;" placeholder="Escreve a novidade..."></textarea>
                 <button class="retro-btn retro-btn-accent" onclick="addAdminNews()" style="width:100%; padding:7px;">Publicar no Mural Novidades ＋</button>
             </div>
