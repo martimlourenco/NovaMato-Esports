@@ -153,88 +153,78 @@ const ROSTER_DATA = {
 };
 
 // ====================================================================
-// 🕹️ RETRO AUDIO SYNTHESIZER (WEB AUDIO API)
+// 🔊 SONS DO SISTEMA (originais, ao estilo Windows XP)
 // ====================================================================
 let audioCtx = null;
-let startupAudio = new Audio('audio/win95_startup.wav');
-startupAudio.preload = 'auto';
+let startupSoundPending = false;
+
+function getAudioContext() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+}
+
+// Nota suave tipo piano: fundamental com dois harmónicos que se apagam mais depressa
+function playNote(ctx, freq, start, duration, volume) {
+    [[1, 1, 1], [2, 0.3, 0.6], [3, 0.1, 0.35]].forEach(([harmonic, level, length]) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const end = start + duration * length;
+        osc.frequency.value = freq * harmonic;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(volume * level, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(end);
+    });
+}
+
+// [frequência, início, duração, volume]
+const SYSTEM_SOUNDS = {
+    startup: [
+        [146.83, 0, 3.2, 0.12], [293.66, 0, 2.6, 0.1], [440, 0.22, 2.4, 0.1], [587.33, 0.44, 2.4, 0.11],
+        [196, 0.95, 2.8, 0.11], [739.99, 0.95, 2.2, 0.1], [493.88, 1.2, 2.2, 0.08], [880, 1.45, 2.4, 0.1]
+    ],
+    click: [[1500, 0, 0.035, 0.05]],
+    open: [[587.33, 0, 0.16, 0.06], [880, 0.06, 0.24, 0.06]],
+    alert: [[659.25, 0, 0.9, 0.14], [987.77, 0.02, 0.8, 0.08]],
+    cash: [[987.77, 0, 0.18, 0.1], [1318.51, 0.08, 0.35, 0.1]]
+};
+
+function scheduleSound(ctx, type) {
+    const start = ctx.currentTime + 0.01;
+    SYSTEM_SOUNDS[type]?.forEach(([freq, at, duration, volume]) => playNote(ctx, freq, start + at, duration, volume));
+}
 
 function playRetroSound(type) {
-    if (type === 'startup') {
-        try {
-            startupAudio.currentTime = 0;
-            startupAudio.volume = 0.85;
-            const playPromise = startupAudio.play();
-            if (playPromise !== undefined) {
-                playPromise.catch(() => {
-                    // Fallback para sintetizador se bloqueado
-                    synthesizeStartupSound();
-                });
-            }
-        } catch (e) {
-            synthesizeStartupSound();
-        }
-        return;
-    }
-
+    if (startupSoundPending) return; // o primeiro clique toca o som de arranque
     try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-
-        const now = audioCtx.currentTime;
-
-        if (type === 'click') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(600, now);
-            osc.frequency.exponentialRampToValueAtTime(150, now + 0.06);
-            gain.gain.setValueAtTime(0.12, now);
-            gain.gain.linearRampToValueAtTime(0.01, now + 0.06);
-            osc.start(now);
-            osc.stop(now + 0.06);
-        } else if (type === 'open') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(350, now);
-            osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
-            gain.gain.setValueAtTime(0.15, now);
-            gain.gain.linearRampToValueAtTime(0.01, now + 0.1);
-            osc.start(now);
-            osc.stop(now + 0.1);
-        } else if (type === 'cash') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(987.77, now);
-            osc.frequency.setValueAtTime(1318.51, now + 0.08);
-            gain.gain.setValueAtTime(0.18, now);
-            gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
-            osc.start(now);
-            osc.stop(now + 0.2);
-        }
+        const ctx = getAudioContext();
+        if (ctx.state === 'suspended') ctx.resume();
+        scheduleSound(ctx, type);
     } catch (e) {}
 }
 
-function synthesizeStartupSound() {
+// Os browsers só deixam tocar som depois de uma ação do utilizador:
+// se o arranque for bloqueado, toca no primeiro clique ou tecla.
+function playStartupSound() {
     try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const now = audioCtx.currentTime;
-        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
-        notes.forEach((freq, idx) => {
-            const subOsc = audioCtx.createOscillator();
-            const subGain = audioCtx.createGain();
-            subOsc.type = 'sine';
-            subOsc.frequency.setValueAtTime(freq, now + idx * 0.1);
-            subGain.gain.setValueAtTime(0.15, now + idx * 0.1);
-            subGain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
-            subOsc.connect(subGain);
-            subGain.connect(audioCtx.destination);
-            subOsc.start(now + idx * 0.1);
-            subOsc.stop(now + 2.2);
-        });
-    } catch (e) {}
+        const ctx = getAudioContext();
+        const gestures = ['pointerdown', 'click', 'keydown'];
+        const unlock = () => ctx.resume().then(play).catch(() => {});
+        const play = () => {
+            if (!startupSoundPending) return;
+            startupSoundPending = false;
+            gestures.forEach(name => window.removeEventListener(name, unlock, true));
+            scheduleSound(ctx, 'startup');
+        };
+        startupSoundPending = true;
+        gestures.forEach(name => window.addEventListener(name, unlock, true));
+        unlock();
+    } catch (e) {
+        startupSoundPending = false;
+    }
 }
 
 // Helper: Cálculo de cor dinâmica para o Leetify Rating (+ verde, - vermelho)
@@ -276,6 +266,7 @@ function showToast(msg) {
     const toast = document.createElement('div');
     toast.className = 'toast';
     toast.innerText = msg;
+    if (String(msg).startsWith('⚠️')) playRetroSound('alert');
     box.appendChild(toast);
     setTimeout(() => {
         toast.remove();
@@ -3032,6 +3023,8 @@ function runWindowsBootSequence() {
     const bootScreen = document.getElementById('winBootScreen');
     const statusText = document.getElementById('bootStatusText');
     if (!bootScreen) return;
+
+    playStartupSound();
 
     const messages = [
         'A carregar ficheiros de sistema...',
