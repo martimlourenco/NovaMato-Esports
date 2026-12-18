@@ -882,13 +882,15 @@ function renderNewsFeed() {
     const container = document.getElementById('newsFeed');
     if (!container) return;
 
-    const sortedNews = [...NEWS_LIBRARY].sort((a, b) =>
+    const now = Date.now();
+    const activeNews = NEWS_LIBRARY.filter(item => !item.expiresAt || new Date(item.expiresAt).getTime() > now);
+    const sortedNews = [...activeNews].sort((a, b) =>
         new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime()
     );
 
     container.innerHTML = sortedNews.length ? sortedNews.map(item => `
         <article style="background: #111827; border: 1px solid rgba(148,163,184,0.22); border-left: 4px solid ${item.color || '#00df81'}; padding: 1rem; margin-bottom: 0.75rem;">
-            ${item.image ? `<img src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}" style="width:100%; max-height:360px; object-fit:cover; display:block; margin-bottom:0.75rem; border:1px solid rgba(148,163,184,0.24);">` : ''}
+            ${item.image && (!item.imageExpiresAt || new Date(item.imageExpiresAt).getTime() > now) ? `<img src="${escapeYtHtml(item.image)}" alt="${escapeYtHtml(item.title)}" style="width:100%; max-height:360px; object-fit:cover; display:block; margin-bottom:0.75rem; border:1px solid rgba(148,163,184,0.24);">` : ''}
             <div style="display:flex; justify-content:space-between; gap:1rem; margin-bottom:0.45rem;">
                 <strong style="color:#fff; font-family:var(--font-heading); font-size:1rem;">${escapeYtHtml(item.title)}</strong>
                 <span style="color:#94a3b8; font-family:var(--font-mono); font-size:0.72rem; white-space:nowrap;">${escapeYtHtml(item.date || '')}</span>
@@ -909,6 +911,7 @@ function addAdminNews() {
     const dateInput = document.getElementById('adminNewsDate');
     const colorInput = document.getElementById('adminNewsColor');
     const imageInput = document.getElementById('adminNewsImage');
+    const expiresInput = document.getElementById('adminNewsImageExpires');
     if (!titleInput || !textInput) return;
 
     const title = titleInput.value.trim();
@@ -923,7 +926,10 @@ function addAdminNews() {
         text,
         date: dateInput?.value || new Date().toISOString().slice(0, 10),
         color: colorInput?.value || '#00df81',
-        image: imageInput?.value.trim() || ''
+        image: imageInput?.value.trim() || '',
+        imageExpiresAt: imageInput?.value.trim()
+            ? (expiresInput?.value || new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString())
+            : ''
     });
     localStorage.setItem('novamato_news_library', JSON.stringify(NEWS_LIBRARY));
     renderNewsFeed();
@@ -969,6 +975,46 @@ function importNewsLibrary(event) {
         }
     };
     reader.readAsText(file);
+}
+
+function previewUploadedNewsImage(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        showToast('⚠️ Seleciona um ficheiro de imagem.');
+        event.target.value = '';
+        return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+        showToast('⚠️ A imagem deve ter menos de 2 MB.');
+        event.target.value = '';
+        return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+        const imageInput = document.getElementById('adminNewsImage');
+        const preview = document.getElementById('adminNewsImagePreview');
+        if (imageInput) imageInput.value = reader.result;
+        if (preview) {
+            preview.src = reader.result;
+            preview.style.display = 'block';
+        }
+        showToast('🖼️ Imagem pronta para publicação!');
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearUploadedNewsImage() {
+    const imageInput = document.getElementById('adminNewsImage');
+    const uploadInput = document.getElementById('adminNewsImageFile');
+    const preview = document.getElementById('adminNewsImagePreview');
+    if (imageInput) imageInput.value = '';
+    if (uploadInput) uploadInput.value = '';
+    if (preview) {
+        preview.removeAttribute('src');
+        preview.style.display = 'none';
+    }
 }
 
 function getPlayerPhoto(name) {
@@ -1786,7 +1832,19 @@ function renderAdminVaultBody() {
                         <option value="#ef4444">Vermelho</option>
                     </select>
                 </div>
-                <input type="text" id="adminNewsImage" class="retro-input" style="width:100%; margin-bottom:8px;" placeholder="Imagem da notícia (ex.: imagens/neto-bibot-news.svg)" value="">
+                <input type="text" id="adminNewsImage" class="retro-input" style="width:100%; margin-bottom:8px;" placeholder="Imagem da notícia (URL ou caminho)" value="">
+                <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                    <label class="retro-btn" style="flex:1; cursor:pointer;">
+                        🖼️ Escolher Imagem
+                        <input type="file" id="adminNewsImageFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" onchange="previewUploadedNewsImage(event)" style="display:none;">
+                    </label>
+                    <div style="flex:1;">
+                        <label style="display:block;font-size:0.72rem;color:#94a3b8;margin-bottom:4px;">Imagem válida até:</label>
+                        <input type="datetime-local" id="adminNewsImageExpires" class="retro-input" style="width:100%;" value="${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0,16)}">
+                    </div>
+                    <button type="button" class="retro-btn" onclick="clearUploadedNewsImage()">Remover</button>
+                </div>
+                <img id="adminNewsImagePreview" style="display:none;width:100%;max-height:220px;object-fit:cover;border:1px solid #334155;margin-bottom:8px;" alt="Pré-visualização da imagem">
                 <textarea id="adminNewsText" class="retro-input" rows="4" style="width:100%; resize:vertical; margin-bottom:8px;" placeholder="Escreve a novidade..."></textarea>
                 <button class="retro-btn retro-btn-accent" onclick="addAdminNews()" style="width:100%; padding:7px;">Publicar no Mural Novidades ＋</button>
             </div>
