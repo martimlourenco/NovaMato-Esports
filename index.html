@@ -8,12 +8,12 @@
     <meta http-equiv="Expires" content="0">
     <title>Novamato XP — Sistema Operativo e Centro de Jogos</title>
     <link rel="icon" type="image/png" href="imagens/favicon.png?v=20260909b">
-    <link rel="stylesheet" href="styles.css?v=20261218_som">
+    <link rel="stylesheet" href="styles.css?v=20261218_xpsom">
 </head>
 <body>
 
     <!-- 🖥️ ECRÃ DE ARRANQUE AO ESTILO WINDOWS XP -->
-    <div id="winBootScreen" class="boot-screen">
+    <div id="winBootScreen" class="boot-screen waiting">
         <div class="boot-container">
             <div class="boot-logo-box">
                 <img src="icons/xp_logo.svg" class="boot-logo-img" alt="">
@@ -22,6 +22,8 @@
                     <span class="boot-title-sub">Esports Edition</span>
                 </div>
             </div>
+
+            <button type="button" class="boot-start-btn" id="bootStartBtn">Iniciar</button>
 
             <div class="boot-status-text" id="bootStatusText">A iniciar o sistema operativo...</div>
 
@@ -423,7 +425,7 @@
         </div>
     </footer>
 
-    <script src="script.js?v=20261218_som"></script>
-    <script src="torneio.js?v=20261218_som"></script>
+    <script src="script.js?v=20261218_xpsom"></script>
+    <script src="torneio.js?v=20261218_xpsom"></script>
 </body>
 </html>

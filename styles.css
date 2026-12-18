@@ -2761,3 +2761,29 @@ html:has(.xp-page) { width: auto; height: auto; overflow: auto; }
 @media (max-width: 768px) {
     #botHall > div:first-child { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+/* Botão do ecrã de arranque: a barra só aparece depois de clicar */
+.boot-start-btn,
+.boot-start-btn:hover {
+    display: none;
+    padding: 9px 34px;
+    margin-bottom: 2rem;
+    background: #2f7a2f linear-gradient(180deg, #5eac56 0%, #3c873c 12%, #2f7a2f 50%, #2f7a2f 85%, #1e5b1e 100%);
+    border: 1px solid #8fce88;
+    border-radius: 6px;
+    box-shadow: none;
+    color: #ffffff;
+    font-family: 'Trebuchet MS', Tahoma, sans-serif;
+    font-size: 1.2rem;
+    font-style: italic;
+    font-weight: 700;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
+    transform: none;
+    animation: none;
+}
+
+.boot-start-btn:hover { filter: brightness(1.15); }
+.boot-start-btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+.boot-screen.waiting .boot-start-btn { display: block; }
+.boot-screen.waiting .boot-status-text,
+.boot-screen.waiting .boot-progress-frame { display: none; }

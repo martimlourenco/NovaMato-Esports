@@ -153,10 +153,9 @@ const ROSTER_DATA = {
 };
 
 // ====================================================================
-// 🔊 SONS DO SISTEMA (originais, ao estilo Windows XP)
+// 🔊 SONS DO SISTEMA (gerados no código, exceto o de arranque)
 // ====================================================================
 let audioCtx = null;
-let startupSoundPending = false;
 
 function getAudioContext() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -198,33 +197,11 @@ function scheduleSound(ctx, type) {
 }
 
 function playRetroSound(type) {
-    if (startupSoundPending) return; // o primeiro clique toca o som de arranque
     try {
         const ctx = getAudioContext();
-        if (ctx.state === 'suspended') ctx.resume();
-        scheduleSound(ctx, type);
+        if (ctx.state === 'suspended') ctx.resume().then(() => scheduleSound(ctx, type)).catch(() => {});
+        else scheduleSound(ctx, type);
     } catch (e) {}
-}
-
-// Os browsers só deixam tocar som depois de uma ação do utilizador:
-// se o arranque for bloqueado, toca no primeiro clique ou tecla.
-function playStartupSound() {
-    try {
-        const ctx = getAudioContext();
-        const gestures = ['pointerdown', 'click', 'keydown'];
-        const unlock = () => ctx.resume().then(play).catch(() => {});
-        const play = () => {
-            if (!startupSoundPending) return;
-            startupSoundPending = false;
-            gestures.forEach(name => window.removeEventListener(name, unlock, true));
-            scheduleSound(ctx, 'startup');
-        };
-        startupSoundPending = true;
-        gestures.forEach(name => window.addEventListener(name, unlock, true));
-        unlock();
-    } catch (e) {
-        startupSoundPending = false;
-    }
 }
 
 // Helper: Cálculo de cor dinâmica para o Leetify Rating (+ verde, - vermelho)
@@ -3022,10 +2999,22 @@ document.addEventListener('DOMContentLoaded', () => {
 function runWindowsBootSequence() {
     const bootScreen = document.getElementById('winBootScreen');
     const statusText = document.getElementById('bootStatusText');
-    if (!bootScreen) return;
+    const startBtn = document.getElementById('bootStartBtn');
+    if (!bootScreen || !startBtn) return;
 
-    playStartupSound();
+    // Os browsers só deixam tocar som depois de um clique: o arranque espera pelo botão
+    const startupAudio = new Audio('audio/xp_startup.mp3');
+    startupAudio.preload = 'auto';
+    startBtn.focus();
+    startBtn.addEventListener('click', () => {
+        bootScreen.classList.remove('waiting');
+        // Se o ficheiro falhar, toca a melodia gerada no código
+        startupAudio.play().catch(() => playRetroSound('startup'));
+        playBootAnimation(bootScreen, statusText);
+    }, { once: true });
+}
 
+function playBootAnimation(bootScreen, statusText) {
     const messages = [
         'A carregar ficheiros de sistema...',
         'A inicializar drivers e periféricos...',
