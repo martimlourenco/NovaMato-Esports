@@ -87,10 +87,10 @@ let NEWS_LIBRARY = [];
 let BOT_HALL = {
     currentBot: 'Neto',
     editions: [
-        { edition: 'Edição #1', winner: 'Neto', date: '', note: 'Primeira edição do Bot da Novamato' },
-        { edition: 'Edição #2', winner: 'migga', date: '', note: 'Segundo Bot da Novamato' },
-        { edition: 'Edição #3', winner: 'paulo minoso-', date: '', note: 'Terceiro Bot da Novamato' },
-        { edition: 'Edição #4', winner: 'Neto', date: '', note: 'Atual Bot da Novamato' }
+        { edition: 'Edição #1', winner: 'Neto', date: '2024-06-15', note: 'Primeira edição do Bot da Novamato' },
+        { edition: 'Edição #2', winner: 'migga', date: '2025-03-22', note: 'Segundo Bot da Novamato' },
+        { edition: 'Edição #3', winner: 'paulo minoso-', date: '2026-12-18', note: 'Terceiro Bot da Novamato' },
+        { edition: 'Edição #4', winner: 'Neto', date: '2026-12-18', note: 'Atual Bot da Novamato' }
     ]
 };
 
