@@ -443,6 +443,12 @@ window.addEventListener('click', (e) => {
         if (menu) menu.classList.remove('open');
         if (btn) btn.classList.remove('open');
     }
+
+    if (!e.target.closest('.desktop-icon')) {
+        document.querySelectorAll('.desktop-icon.selected').forEach(icon => {
+            icon.classList.remove('selected');
+        });
+    }
 });
 
 function updateTaskbarTabs() {
