@@ -93,8 +93,8 @@ try {
     const sMvp = localStorage.getItem('novamato_custom_mvp');
     if (sMvp) CS2_TOP_PLAYER = JSON.parse(sMvp);
     
-    // const sVid = localStorage.getItem('novamato_custom_vid');
-    // if (sVid) HIGHLIGHT_VIDEO = JSON.parse(sVid);
+    const sVid = localStorage.getItem('novamato_custom_vid');
+    if (sVid) HIGHLIGHT_VIDEO = JSON.parse(sVid);
 
     const sStats = localStorage.getItem('novamato_custom_match_stats');
     if (sStats) PLAYER_MATCH_STATS = JSON.parse(sStats);
@@ -883,6 +883,75 @@ let YT_SUGGESTED_VIDEOS = [
     }
 ];
 
+try {
+    const savedVideoLibrary = JSON.parse(localStorage.getItem('novamato_custom_video_library') || '[]');
+    if (Array.isArray(savedVideoLibrary)) {
+        YT_SUGGESTED_VIDEOS = YT_SUGGESTED_VIDEOS.concat(savedVideoLibrary);
+    }
+} catch (e) {}
+
+async function loadStaticVideoLibrary() {
+    try {
+        const response = await fetch('video-library.json', { cache: 'no-store' });
+        if (!response.ok) return;
+        const items = await response.json();
+        if (!Array.isArray(items)) return;
+        items.forEach(item => {
+            if (item?.title && item?.src &&
+                !YT_SUGGESTED_VIDEOS.some(existing => existing.title === item.title && existing.src === item.src)) {
+                YT_SUGGESTED_VIDEOS.push(item);
+            }
+        });
+        renderHighlightVideo();
+    } catch (e) {}
+}
+
+function loadSharedVideoFromUrl() {
+    if (!location.hash.startsWith('#novamato-video=')) return;
+    try {
+        const encoded = location.hash.slice('#novamato-video='.length);
+        const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+        const item = JSON.parse(new TextDecoder().decode(bytes));
+        if (!item?.title || !item?.src) return;
+
+        YT_SUGGESTED_VIDEOS = YT_SUGGESTED_VIDEOS.filter(video =>
+            !(video.title === item.title && video.src === item.src)
+        );
+        YT_SUGGESTED_VIDEOS.push(item);
+        HIGHLIGHT_VIDEO = {
+            title: item.title,
+            subtitle: item.subtitle || 'Vídeo partilhado pela Novamato Esports.',
+            src: item.src,
+            views: item.views || '0',
+            date: item.date || new Date().toLocaleDateString('pt-PT'),
+            author: item.author || 'Novamato Esports',
+            subscribers: '1.482'
+        };
+        renderHighlightVideo();
+    } catch (e) {}
+}
+
+function escapeYtHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function getYouTubeVideoId(url) {
+    if (!url) return null;
+    try {
+        const parsed = new URL(url, window.location.href);
+        if (parsed.hostname.includes('youtu.be')) return parsed.pathname.slice(1).split('/')[0] || null;
+        if (parsed.hostname.includes('youtube.com')) {
+            return parsed.searchParams.get('v') || parsed.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1] || null;
+        }
+    } catch (e) {}
+    return null;
+}
+
 function toggleYtSubscribe() {
     YT_SUBSCRIBED = !YT_SUBSCRIBED;
     const btn = document.getElementById('ytSubBtn');
@@ -1008,6 +1077,14 @@ function renderHighlightVideo() {
     const container = document.getElementById('clutchVideoContainer');
     if (!container || !HIGHLIGHT_VIDEO) return;
 
+    const youtubeId = getYouTubeVideoId(HIGHLIGHT_VIDEO.src);
+    const playerHtml = youtubeId
+        ? `<iframe id="mainYtVideo" src="https://www.youtube.com/embed/${youtubeId}?rel=0&modestbranding=1" title="${escapeYtHtml(HIGHLIGHT_VIDEO.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`
+        : `<video id="mainYtVideo" controls autoplay muted loop playsinline>
+                <source src="${escapeYtHtml(HIGHLIGHT_VIDEO.src)}" type="video/mp4">
+                O teu navegador não suporta reprodução de vídeo HTML5.
+            </video>`;
+
     const suggestedCardsHtml = YT_SUGGESTED_VIDEOS.map((s, idx) => `
         <div class="yt2010-suggested-card" onclick="loadSuggestedVideo(${idx})">
             <div class="yt2010-thumb-wrap">
@@ -1031,7 +1108,7 @@ function renderHighlightVideo() {
                 </div>
 
                 <div class="yt2010-search-box">
-                    <input type="text" class="yt2010-search-input" value="${HIGHLIGHT_VIDEO.title}">
+                    <input type="text" class="yt2010-search-input" value="${escapeYtHtml(HIGHLIGHT_VIDEO.title)}">
                     <button class="yt2010-search-btn" onclick="showToast('🔍 A pesquisar no arquivo do YouTube...')">Pesquisar</button>
                 </div>
 
@@ -1046,15 +1123,10 @@ function renderHighlightVideo() {
             <div class="yt2010-layout">
                 <!-- Left Watch Column -->
                 <div class="yt2010-main-col">
-                    <h1 class="yt2010-video-title">${HIGHLIGHT_VIDEO.title}</h1>
+                    <h1 class="yt2010-video-title">${escapeYtHtml(HIGHLIGHT_VIDEO.title)}</h1>
 
                     <!-- 16:9 Video Player -->
-                    <div class="yt2010-player-wrapper">
-                        <video id="mainYtVideo" controls autoplay muted loop playsinline>
-                            <source src="${HIGHLIGHT_VIDEO.src}" type="video/mp4">
-                            O teu navegador não suporta reprodução de vídeo HTML5.
-                        </video>
-                    </div>
+                    <div class="yt2010-player-wrapper">${playerHtml}</div>
 
                     <!-- Channel & Views Bar -->
                     <div class="yt2010-info-bar">
@@ -1248,7 +1320,7 @@ function renderAdminVaultBody() {
                 </div>
 
                 <div style="margin-bottom: 0.85rem;">
-                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Caminho ou URL do ficheiro de vídeo (MP4):</label>
+                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Caminho MP4 ou link do YouTube:</label>
                     <input type="text" id="adminVideoSrcInput" class="retro-input" style="width: 100%;" value="${HIGHLIGHT_VIDEO.src}">
                 </div>
 
@@ -1257,11 +1329,22 @@ function renderAdminVaultBody() {
                     <input type="text" id="adminVideoTitleInput" class="retro-input" style="width: 100%; margin-bottom: 0.5rem;" value="${HIGHLIGHT_VIDEO.title}">
                     <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin-bottom: 0.35rem;">Descrição:</label>
                     <input type="text" id="adminVideoSubtitleInput" class="retro-input" style="width: 100%;" value="${HIGHLIGHT_VIDEO.subtitle}">
+                    <label style="font-size: 0.75rem; color: #cbd5e1; display: block; margin: 0.5rem 0 0.35rem;">Imagem de capa (opcional):</label>
+                    <input type="text" id="adminVideoThumbInput" class="retro-input" style="width: 100%;" placeholder="imagens/hero-bg.jpg" value="">
                 </div>
 
                 <div style="display: flex; gap: 8px;">
-                    <button class="retro-btn retro-btn-accent" onclick="saveAdminVideo()" style="flex: 2; padding: 6px;">Salvar & Atualizar Reprodutor de Vídeo ✓</button>
+                    <button class="retro-btn retro-btn-accent" onclick="saveAdminVideo()" style="flex: 1.2; padding: 6px;">Salvar Vídeo ✓</button>
+                    <button class="retro-btn" onclick="addAdminVideo()" style="flex: 1.2; padding: 6px;">Adicionar à Biblioteca ＋</button>
                     <button class="retro-btn" onclick="testPlayVideo()" style="flex: 1; padding: 6px;">Abrir Pré-visualização</button>
+                </div>
+                <div style="display: flex; gap: 8px; margin-top: 0.75rem; align-items: center;">
+                    <button class="retro-btn" onclick="createSharedVideoLink()" style="flex: 1;">🔗 Criar Link Partilhável</button>
+                    <button class="retro-btn" onclick="exportVideoLibrary()" style="flex: 1;">📦 Exportar JSON</button>
+                    <label class="retro-btn" style="flex: 1; cursor: pointer;">
+                        📥 Importar JSON
+                        <input type="file" accept=".json,application/json" onchange="importVideoLibrary(event)" style="display:none;">
+                    </label>
                 </div>
             </div>
         `;
@@ -1393,6 +1476,139 @@ function saveAdminVideo() {
     renderHighlightVideo();
     showToast('🎬 Vídeo de Highlight atualizado com sucesso!');
     playRetroSound('open');
+}
+
+function addAdminVideo() {
+    const srcInput = document.getElementById('adminVideoSrcInput');
+    const titleInput = document.getElementById('adminVideoTitleInput');
+    const subInput = document.getElementById('adminVideoSubtitleInput');
+    const thumbInput = document.getElementById('adminVideoThumbInput');
+    if (!srcInput || !titleInput) return;
+
+    const src = srcInput.value.trim();
+    const title = titleInput.value.trim();
+    if (!src || !title) {
+        showToast('⚠️ Preenche o título e o endereço do vídeo.');
+        return;
+    }
+
+    const item = {
+        title,
+        author: 'Novamato Esports',
+        views: '0 visualizações',
+        duration: getYouTubeVideoId(src) ? 'YouTube' : 'Vídeo',
+        thumb: (thumbInput?.value.trim()) || 'imagens/mschf_cs2.jpg',
+        src,
+        date: new Date().toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' })
+    };
+
+    YT_SUGGESTED_VIDEOS.push(item);
+    const defaultTitles = new Set([
+        'Novamato Premier #12 — Inferno Comeback (13-11)',
+        'white 1v4 Deagle Ace na Mirage (Premier Highlights)',
+        'Melhores Momentos Clash Royale — Guerra de Clãs Top 10k',
+        'Minecraft Novamato SMP — Tour da Mega Base 2026'
+    ]);
+    localStorage.setItem(
+        'novamato_custom_video_library',
+        JSON.stringify(YT_SUGGESTED_VIDEOS.filter(video => !defaultTitles.has(video.title)))
+    );
+
+    HIGHLIGHT_VIDEO = {
+        title,
+        subtitle: subInput?.value.trim() || 'Novo vídeo publicado pela Novamato Esports.',
+        src,
+        views: '0',
+        date: item.date,
+        author: 'Novamato Esports',
+        subscribers: '1.482'
+    };
+    localStorage.setItem('novamato_custom_vid', JSON.stringify(HIGHLIGHT_VIDEO));
+    renderHighlightVideo();
+    renderAdminVaultBody();
+    showToast('🎬 Vídeo adicionado à biblioteca!');
+    playRetroSound('open');
+}
+
+function createSharedVideoLink() {
+    const item = {
+        title: HIGHLIGHT_VIDEO.title,
+        subtitle: HIGHLIGHT_VIDEO.subtitle,
+        src: HIGHLIGHT_VIDEO.src,
+        views: HIGHLIGHT_VIDEO.views,
+        date: HIGHLIGHT_VIDEO.date,
+        author: HIGHLIGHT_VIDEO.author || 'Novamato Esports',
+        duration: getYouTubeVideoId(HIGHLIGHT_VIDEO.src) ? 'YouTube' : 'Vídeo',
+        thumb: 'imagens/mschf_cs2.jpg'
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(item));
+    let binary = '';
+    bytes.forEach(byte => binary += String.fromCharCode(byte));
+    const encoded = btoa(binary);
+    const shareUrl = `${location.origin}${location.pathname}#novamato-video=${encoded}`;
+
+    if (navigator.share) {
+        navigator.share({ title: item.title, text: 'Novamato Esports — vídeo', url: shareUrl })
+            .catch(() => {});
+    } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl)
+            .then(() => showToast('🔗 Link do vídeo copiado!'))
+            .catch(() => showToast('⚠️ Não foi possível copiar o link.'));
+    } else {
+        prompt('Copia o link do vídeo:', shareUrl);
+    }
+}
+
+function exportVideoLibrary() {
+    const customVideos = YT_SUGGESTED_VIDEOS.filter(video =>
+        video.author === 'Novamato Esports' &&
+        ![
+            'Novamato Premier #12 — Inferno Comeback (13-11)',
+            'white 1v4 Deagle Ace na Mirage (Premier Highlights)'
+        ].includes(video.title)
+    );
+    const blob = new Blob([JSON.stringify(customVideos, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'video-library.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('📦 Ficheiro da biblioteca criado!');
+}
+
+function importVideoLibrary(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+        try {
+            const items = JSON.parse(reader.result);
+            if (!Array.isArray(items)) throw new Error('Formato inválido');
+            items.forEach(item => {
+                if (item?.title && item?.src &&
+                    !YT_SUGGESTED_VIDEOS.some(existing => existing.title === item.title && existing.src === item.src)) {
+                    YT_SUGGESTED_VIDEOS.push(item);
+                }
+            });
+            localStorage.setItem('novamato_custom_video_library', JSON.stringify(
+                YT_SUGGESTED_VIDEOS.filter(video =>
+                    ![
+                        'Novamato Premier #12 — Inferno Comeback (13-11)',
+                        'white 1v4 Deagle Ace na Mirage (Premier Highlights)',
+                        'Melhores Momentos Clash Royale — Guerra de Clãs Top 10k',
+                        'Minecraft Novamato SMP — Tour da Mega Base 2026'
+                    ].includes(video.title)
+                )
+            ));
+            renderHighlightVideo();
+            renderAdminVaultBody();
+            showToast('📥 Biblioteca importada!');
+        } catch (e) {
+            showToast('⚠️ Ficheiro JSON inválido.');
+        }
+    };
+    reader.readAsText(file);
 }
 
 function testPlayVideo() {
@@ -2239,9 +2455,9 @@ function initWallpaper() {
         currentWallpaperIndex = WALLPAPERS.indexOf(saved);
         document.body.style.backgroundImage = `url('${saved}')`;
     } else {
-        currentWallpaperIndex = 0;
-        document.body.style.backgroundImage = `url('${WALLPAPERS[0]}')`;
-        localStorage.setItem('novamato_wallpaper', WALLPAPERS[0]);
+        currentWallpaperIndex = WALLPAPERS.indexOf('imagens/novamato_95_wallpaper.jpg');
+        document.body.style.backgroundImage = `url('${WALLPAPERS[currentWallpaperIndex]}')`;
+        localStorage.setItem('novamato_wallpaper', WALLPAPERS[currentWallpaperIndex]);
     }
 }
 
@@ -2355,6 +2571,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initWallpaper();
     initBgCanvas();
     initClock();
+    loadSharedVideoFromUrl();
     renderTopPlayer();
     renderCS2Grid();
     renderAttendanceHub();
@@ -2362,6 +2579,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderCapsLeaderboard();
     renderClashGrid();
     renderHighlightVideo();
+    loadStaticVideoLibrary();
     renderAdminVaultBody();
     renderTradingDesk();
 

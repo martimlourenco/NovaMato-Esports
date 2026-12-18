@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0">
     <title>Novamato 95 — Sistema Operativo e Centro de Jogos</title>
     <link rel="icon" type="image/png" href="imagens/favicon.png?v=20260909b">
-    <link rel="stylesheet" href="styles.css?v=20260909b">
+    <link rel="stylesheet" href="styles.css?v=20261218a">
 </head>
 <body>
 
@@ -221,6 +221,22 @@
          </div>
      </div>
 
+
+    <!-- Painel administrativo da biblioteca de vídeos -->
+    <div class="win95-window" id="winAdmin" style="top: 70px; left: 180px; width: 820px; max-width: 95vw;">
+        <div class="win95-titlebar" onmousedown="startDragWindow(event, 'winAdmin')">
+            <div class="titlebar-left">
+                <img src="icons/admin.svg" class="titlebar-icon" alt="Admin">
+                <span>Painel_Novamato.exe — Administração</span>
+            </div>
+            <div class="titlebar-controls" onmousedown="event.stopPropagation()">
+                <button class="win-btn" onclick="minimizeWindow('winAdmin')">_</button>
+                <button class="win-btn" onclick="maximizeWindow('winAdmin')">□</button>
+                <button class="win-btn close-btn" onclick="closeWindow('winAdmin')">✕</button>
+            </div>
+        </div>
+        <div class="win95-body" id="adminVaultBody"></div>
+    </div>
 
 
     <!-- ====================================================================

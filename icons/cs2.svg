@@ -1,47 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges">
-  <!-- CS2 Pixel Art: Iconic Counter-Strike Crosshairs & Defuse Bomb / CT Helmet -->
-  <!-- Background Shield / Box -->
-  <rect x="2" y="2" width="28" height="28" fill="#0f172a" rx="2"/>
-  <rect x="3" y="3" width="26" height="26" fill="#1e293b"/>
-  
-  <!-- CS Orange Badge Header -->
-  <rect x="3" y="3" width="26" height="4" fill="#ff6b00"/>
-  <rect x="5" y="4" width="2" height="2" fill="#ffffff"/>
-  <rect x="8" y="4" width="2" height="2" fill="#ffffff"/>
-  <rect x="11" y="4" width="2" height="2" fill="#ffffff"/>
-  
-  <!-- Tactical Crosshair Outer Ring (Orange & Green) -->
-  <rect x="11" y="10" width="10" height="2" fill="#ff6b00"/>
-  <rect x="11" y="24" width="10" height="2" fill="#ff6b00"/>
-  <rect x="7" y="14" width="2" height="8" fill="#ff6b00"/>
-  <rect x="23" y="14" width="2" height="8" fill="#ff6b00"/>
-  
-  <!-- Crosshair Spikes -->
-  <rect x="15" y="8" width="2" height="4" fill="#00ff66"/>
-  <rect x="15" y="24" width="2" height="4" fill="#00ff66"/>
-  <rect x="5" y="17" width="4" height="2" fill="#00ff66"/>
-  <rect x="23" y="17" width="4" height="2" fill="#00ff66"/>
-  
-  <!-- Center Target Dot & CS2 Silhouette -->
-  <rect x="14" y="16" width="4" height="4" fill="#ffffff"/>
-  <rect x="15" y="17" width="2" height="2" fill="#ff0000"/>
-
-  <!-- "CS2" Text Badge at bottom -->
-  <rect x="4" y="25" width="24" height="3" fill="#000000"/>
-  <!-- C -->
-  <rect x="6" y="25" width="3" height="1" fill="#ffaa00"/>
-  <rect x="6" y="26" width="1" height="1" fill="#ffaa00"/>
-  <rect x="6" y="27" width="3" height="1" fill="#ffaa00"/>
-  <!-- S -->
-  <rect x="10" y="25" width="3" height="1" fill="#ffaa00"/>
-  <rect x="10" y="26" width="2" height="1" fill="#ffaa00"/>
-  <rect x="11" y="27" width="2" height="1" fill="#ffaa00"/>
-  <!-- 2 -->
-  <rect x="14" y="25" width="3" height="1" fill="#00ff66"/>
-  <rect x="16" y="26" width="1" height="1" fill="#00ff66"/>
-  <rect x="14" y="27" width="3" height="1" fill="#00ff66"/>
-  
-  <!-- 3D Bevel Border -->
-  <path d="M2 2h28v1H2z M2 2v28h1V2z" fill="#ffffff"/>
-  <path d="M29 3v27h1V2h-1z M2 29h28v1H2z" fill="#000000"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs><linearGradient id="b" x1="12" y1="8" x2="52" y2="58" gradientUnits="userSpaceOnUse"><stop stop-color="#334155"/><stop offset="1" stop-color="#090d12"/></linearGradient></defs>
+  <rect x="5" y="5" width="54" height="54" rx="10" fill="url(#b)" stroke="#94a3b8" stroke-width="2"/>
+  <circle cx="32" cy="32" r="15" fill="none" stroke="#e8edf3" stroke-width="3"/>
+  <circle cx="32" cy="32" r="7" fill="#10151b" stroke="#ff9b24" stroke-width="3"/>
+  <circle cx="32" cy="32" r="2" fill="#e8edf3"/>
+  <path d="M32 10v10M32 44v10M10 32h10M44 32h10" stroke="#ff9b24" stroke-width="4" stroke-linecap="square"/>
+  <rect x="20" y="50" width="24" height="7" rx="3.5" fill="#f97316"/>
+  <text x="32" y="56" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="7" font-weight="900">CS2</text>
 </svg>

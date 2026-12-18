@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const url = require('url');
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 let FACEIT_API_KEY = process.env.FACEIT_API_KEY || '';
 
 const mime = {
@@ -95,7 +95,7 @@ const server = http.createServer(async (req, res) => {
 
   // Static files
   let file = pathname === '/' ? '/index.html' : pathname;
-  file = file.split('?')[0];
+  file = file.split('?')[0].replace(/^[/\\]+/, '');
   const filePath = path.join(__dirname, file);
 
   fs.readFile(filePath, (err, data) => {

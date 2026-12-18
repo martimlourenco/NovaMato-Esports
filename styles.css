@@ -1084,6 +1084,211 @@ html, body {
 }
 
 /* ====================================================================
+   NOVAMATO POLISH — premium retro desktop refinements
+   ==================================================================== */
+html,
+body {
+    background: #245edb url('imagens/novamato_95_wallpaper.jpg') no-repeat center center fixed;
+    background-size: cover;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(5, 10, 22, 0.08) 0%, rgba(5, 10, 22, 0.34) 100%),
+        radial-gradient(circle at 82% 10%, rgba(0, 223, 129, 0.09), transparent 24%);
+}
+
+#desktop {
+    grid-template-columns: repeat(2, 108px);
+    grid-template-rows: repeat(auto-fill, 104px);
+    column-gap: 0.8rem;
+    row-gap: 0.7rem;
+    padding: 1.25rem 1.1rem;
+    width: 252px;
+}
+
+.desktop-icon {
+    width: 108px;
+    min-height: 104px;
+    padding: 0.45rem 0.25rem;
+    transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+
+.desktop-icon:hover {
+    background: rgba(0, 43, 128, 0.42);
+    border-color: rgba(255, 255, 255, 0.72);
+    transform: translateY(-1px);
+}
+
+.desktop-icon:active,
+.desktop-icon.selected {
+    background: rgba(0, 43, 128, 0.72);
+}
+
+.icon-graphic-box {
+    width: 48px;
+    height: 48px;
+    margin-bottom: 0.28rem;
+    filter: drop-shadow(2px 4px 3px rgba(0, 0, 0, 0.72));
+}
+
+.pixel-icon {
+    width: 42px;
+    height: 42px;
+    image-rendering: auto;
+    filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.42));
+}
+
+.icon-label {
+    max-width: 104px;
+    font-size: 0.71rem;
+    line-height: 1.22;
+    text-shadow:
+        1px 1px 1px #000,
+        -1px -1px 1px #000,
+        1px -1px 1px #000,
+        -1px 1px 1px #000;
+}
+
+.top-header-suite {
+    top: 18px;
+    right: 18px;
+    gap: 8px;
+}
+
+.retro-event-banner,
+.vndl-brand-badge {
+    border-radius: 2px;
+    border-width: 1px;
+    box-shadow:
+        0 10px 30px rgba(0, 0, 0, 0.28),
+        inset 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.retro-event-banner {
+    min-height: 54px;
+    padding: 7px 12px;
+}
+
+.win95-window {
+    border-radius: 2px;
+    box-shadow:
+        8px 10px 0 rgba(0, 0, 0, 0.18),
+        0 18px 42px rgba(0, 0, 0, 0.34);
+}
+
+.win95-titlebar {
+    min-height: 28px;
+    padding: 4px 6px;
+    background: linear-gradient(90deg, #0b2e87 0%, #176cc7 62%, #2287d8 100%);
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.win95-body {
+    background:
+        linear-gradient(180deg, rgba(18, 26, 42, 0.98), rgba(8, 13, 24, 1));
+}
+
+.win-btn {
+    width: 20px;
+    height: 18px;
+    transition: filter 100ms ease, background 100ms ease;
+}
+
+.win-btn:hover {
+    filter: brightness(1.08);
+}
+
+.retro-grid {
+    gap: 0.75rem;
+}
+
+.retro-card {
+    border-width: 1px;
+    border-color: rgba(148, 163, 184, 0.22);
+    border-radius: 3px;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.03);
+}
+
+.retro-card:hover {
+    border-color: rgba(0, 223, 129, 0.72);
+    background: #1b2638;
+    box-shadow: 0 8px 22px rgba(0, 223, 129, 0.09);
+}
+
+#taskbar {
+    height: 42px;
+    background: linear-gradient(180deg, #dedede 0%, #c0c0c0 100%);
+    border-top: 2px solid #f2f2f2;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+}
+
+.start-btn,
+.taskbar-tab,
+.system-tray,
+.retro-btn {
+    border-radius: 2px;
+}
+
+.start-btn:hover,
+.retro-btn:hover,
+.taskbar-tab:hover {
+    background: #e4e4e4;
+}
+
+#startMenu {
+    bottom: 44px;
+    border-radius: 2px;
+    box-shadow: 8px 8px 32px rgba(0, 0, 0, 0.42);
+}
+
+.start-app-item {
+    min-height: 40px;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+.start-app-item:hover {
+    background: linear-gradient(90deg, #000080, #17489d);
+}
+
+.boot-screen {
+    background:
+        radial-gradient(circle at 50% 48%, rgba(28, 83, 117, 0.16), transparent 24rem),
+        #050709;
+}
+
+@media (max-width: 900px) {
+    #desktop {
+        grid-template-columns: repeat(2, 94px);
+        column-gap: 0.3rem;
+        width: 188px;
+        padding: 0.9rem 0.5rem;
+    }
+
+    .desktop-icon {
+        width: 94px;
+    }
+
+    .top-header-suite {
+        top: 8px;
+        right: 8px;
+    }
+
+    .retro-event-banner {
+        max-width: 52vw;
+    }
+
+    .event-banner-title {
+        max-width: 120px;
+    }
+}
+
+/* ====================================================================
    🖥️ AUTHENTIC WINDOWS 95 BOOT SCREEN ANIMATION
    ==================================================================== */
 .boot-screen {
@@ -1417,6 +1622,15 @@ html, body {
     width: 100%;
     display: block;
     max-height: 480px;
+    background: #000000;
+}
+
+.yt2010-player-wrapper iframe {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 480px;
+    display: block;
+    border: 0;
     background: #000000;
 }
 
