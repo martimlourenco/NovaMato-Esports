@@ -2359,6 +2359,12 @@ function confirmFromPopup() {
     openWindow('winCheckin');
 }
 
+function openEventFromBanner() {
+    if (typeof renderAttendanceHub === 'function') renderAttendanceHub();
+    openWindow('winCheckin');
+    playRetroSound('open');
+}
+
 function saveAdminEvent() {
     const titleInput = document.getElementById('adminEventTitle');
     const dateInput = document.getElementById('adminEventDateInput');
